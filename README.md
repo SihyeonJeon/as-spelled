@@ -10,7 +10,7 @@ The interpreter stays. The app doesn't speak for you in a talk and doesn't rate 
 
 Choose **Practice alone, with my camera**. Sign one sentence with one or two of your terms. A computer voice says what IRIS 5 read and swaps the terms you picked for plainer words. Its sound goes through the same speech recognition as an interpreter's would. You don't need to speak or hear.
 
-Without a camera, choose **See it work without a camera**. Sign-Speak's avatar, a computer figure, signs two sentences in place of you and goes through the same session. The app knows what the avatar was asked to sign, so a term IRIS 5 misses is named as its miss, with what it wrote instead. **Open the example record** shows one such run and starts no session.
+Without a camera, choose **See it work without a camera**. Sign-Speak's avatar, a computer figure, signs two sentences in place of you and goes through the same session. The app knows what the avatar was asked to sign, so a term IRIS 5 misses is named as its miss, with what it wrote instead. **Open the example record** shows one such run, saved unedited from revision `668129c`, and starts no session.
 
 ## How it uses the Sign-Speak API
 
