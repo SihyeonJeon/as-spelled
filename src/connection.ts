@@ -11,6 +11,20 @@ async function post(path: string, body: unknown): Promise<Response> {
   return r;
 }
 
+/**
+ * While the picture is still, Chrome sends little and lowers its estimate of the connection, so the first signs after a pause went out at
+ * 9 to 14 frames a second and a smaller size. A floor and a starting rate (kbit/s) in the answer keep full frames ready.
+ */
+export function steadyVideo(sdp: string): string {
+  const rates = 'x-google-min-bitrate=800;x-google-start-bitrate=1500';
+  const at = sdp.indexOf('m=video');
+  if (at < 0) return sdp;
+  const next = sdp.indexOf('\nm=', at), end = next < 0 ? sdp.length : next + 1;
+  const video = sdp.slice(at, end).replace(/a=rtpmap:(\d+) (?:VP8|VP9|H264|AV1)\/90000\r?\n/g, (line, id) => (sdp.slice(at, end).includes(`a=fmtp:${id} `) ? line : `${line}a=fmtp:${id} ${rates}\r\n`))
+    .replace(/(a=fmtp:\d+ (?!apt=|x-google)[^\r\n]*)/g, `$1;${rates}`);
+  return sdp.slice(0, at) + video + sdp.slice(end);
+}
+
 export class Connection {
   private pc: RTCPeerConnection | null = null;
   private channel: RTCDataChannel | null = null;
@@ -42,7 +56,7 @@ export class Connection {
     const a = await (await post('/api/call', { ticket: s.ticket, sdp: pc.localDescription!.sdp })).json();
     this.call = a.call;
     if (this.closed) { this.leave(); throw new ApiProblem('left'); }
-    await pc.setRemoteDescription({ type: 'answer', sdp: a.sdp });
+    await pc.setRemoteDescription({ type: 'answer', sdp: steadyVideo(a.sdp) });
     const p = sender.getParameters();
     p.degradationPreference = 'maintain-framerate';
     await sender.setParameters(p).catch(() => {});
