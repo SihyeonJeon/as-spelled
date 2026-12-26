@@ -5,6 +5,7 @@ export const PROBLEMS: Record<string, { title: string; text: string }> = {
   camera_busy: { title: 'The camera is in use', text: 'Another app is holding the camera. Close it, then start again.' },
   camera_missing: { title: 'No camera found', text: 'Connect a camera, then start again.' },
   camera_lost: { title: 'The camera stopped', text: 'The browser reports that the camera was turned off or unplugged.' },
+  avatar_missing: { title: 'The avatar could not be loaded', text: 'Check your internet connection, then start again.' },
   microphone_denied: { title: 'The microphone is blocked', text: 'Allow the microphone for this site in your browser’s address bar, or go back and choose the practice voice, which needs no microphone.' },
   microphone_missing: { title: 'No microphone found', text: 'Connect a microphone, or go back and choose the practice voice, which needs none.' },
   tab_denied: { title: 'No tab was shared', text: 'Start again, pick the tab with your video call, and turn on “Also share tab audio”.' },
@@ -22,8 +23,8 @@ export const PROBLEMS: Record<string, { title: string; text: string }> = {
   service_error: { title: 'Sign-Speak returned an error', text: 'The session could not go on. Start again; if it repeats, wait a few minutes.' },
 };
 export const NOTES: Record<string, string> = {
-  nothing_read: 'IRIS 5 returned no text for that sentence, so nothing was added to the record. Check that one person fills the picture with both hands in view, then sign it again.',
-  voice_failed: 'The practice voice could not be made for that sentence, so nothing was added to the record. Sign it again.',
+  nothing_read: 'IRIS 5 returned no text for that sentence, so nothing was added to the record. If you are signing, check that you are alone in the picture with both hands in view. Then try again.',
+  voice_failed: 'The practice voice could not be made for that sentence, so nothing was added to the record. Try the sentence again.',
   idle: 'The session closed after two and a half minutes without signing, to free its place for others.',
   session_limit: 'The session reached its time limit.',
 };

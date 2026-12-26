@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { PROBLEMS } from '../copy.ts';
 import { canShareTab } from '../media.ts';
 import { NAME } from '../name.ts';
-import { DEFAULT_GLOSSARY, type SavedRecord, type Source, type Term } from '../store.ts';
+import { DEFAULT_GLOSSARY, isPractice, type SavedRecord, type Source, type Term } from '../store.ts';
 import { Problem, Voice } from './bits.tsx';
 import type { Row } from '../core/record.ts';
 
@@ -33,7 +33,7 @@ export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExam
         </table>
       </header>
 
-      <form onSubmit={(e) => { e.preventDefault(); if (named.length) onStart(source, stretch); }}>
+      <form onSubmit={(e) => { e.preventDefault(); if (named.length || source === 'avatar') onStart(source, stretch); }}>
         <fieldset>
           <legend>1. Your terms</legend>
           <div className="glossary">
@@ -53,31 +53,32 @@ export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExam
         </fieldset>
 
         <fieldset>
-          <legend>2. Whose voice</legend>
-          <Choice value="practice" now={source} set={setSource} title="A practice voice" hint="Try it alone, with no speaking. A computer voice made by this app says what IRIS 5 read from your signing, and swaps the terms you pick for plainer words." />
-          <Choice value="tab" now={source} set={setSource} disabled={!canShareTab()} title="An interpreter in a video call" hint={canShareTab() ? 'Uses the sound of the browser tab your call is in. This is the cleanest source. Works in Chrome and Edge on a computer.' : 'Needs Chrome or Edge on a computer; this browser can’t share a tab’s sound.'} />
-          <Choice value="microphone" now={source} set={setSource} title="A voice in the room" hint="An interpreter, or you. Put the microphone close to the person speaking: with echo and other people talking, speech recognition found 36 of 68 terms in our test, against 61 of 68 in clean sound." />
-          {source !== 'practice' && (
+          <legend>2. How you want to use it</legend>
+          <Choice value="practice" now={source} set={setSource} title="Practice alone, with my camera" hint="No speaking or hearing needed. A computer voice made by this app says what IRIS 5 read from your signing, and swaps the terms you pick for plainer words." />
+          <Choice value="avatar" now={source} set={setSource} title="See it work without a camera" hint="Sign-Speak’s avatar, a computer figure, signs two sentences in place of you. Everything else is the same as in practice. It uses its own four terms." />
+          <Choice value="tab" now={source} set={setSource} disabled={!canShareTab()} title="Present with an interpreter in a video call" hint={canShareTab() ? 'Uses the sound of the browser tab your call is in. This is the cleanest source. Works in Chrome and Edge on a computer.' : 'Needs Chrome or Edge on a computer; this browser can’t share a tab’s sound.'} />
+          <Choice value="microphone" now={source} set={setSource} title="Present with a voice in the room" hint="An interpreter, or you. Put the microphone close to the person speaking: with echo and other people talking, speech recognition found 36 of 68 terms in our test, against 61 of 68 in clean sound." />
+          {!isPractice(source) && (
             <label className="length">Length of each stretch in the record
               <select value={stretch} onChange={(e) => setStretch(Number(e.target.value))}><option value={60}>1 minute</option><option value={90}>1.5 minutes</option><option value={120}>2 minutes</option></select>
             </label>
           )}
-          {source !== 'practice' && <p className="hint">Speech recognition doesn’t tell speakers apart. Anyone else heard in this source counts as the voice, and when two people talk at once only one of them is written down.</p>}
+          {!isPractice(source) && <p className="hint">Speech recognition doesn’t tell speakers apart. Anyone else heard in this source counts as the voice, and when two people talk at once only one of them is written down.</p>}
         </fieldset>
 
         {status?.blocked && PROBLEMS[status.blocked] && <Problem {...PROBLEMS[status.blocked]} />}
         <div className="actions">
-          <button type="submit" className="main" disabled={!named.length || !!status?.blocked}>Continue</button>
+          <button type="submit" className="main" disabled={(!named.length && source !== 'avatar') || !!status?.blocked}>Continue</button>
           {onExample && <button type="button" className="second" onClick={onExample}>Open an example record</button>}
         </div>
-        {!named.length && <p className="hint">Add at least one term to continue.</p>}
+        {!named.length && source !== 'avatar' && <p className="hint">Add at least one term to continue.</p>}
         {status && <p className="hint">Free to use. One session lasts up to {Math.round(status.sessionSeconds / 60)} minutes.</p>}
       </form>
 
       {records.length > 0 && (
         <section className="saved">
           <h2>Your records, kept in this browser</h2>
-          <ul>{records.map((r) => <li key={r.id}><button type="button" className="second" onClick={() => onRecord(r)}>{new Date(r.startedAt).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })}, {r.stretches.length} {r.source === 'practice' ? 'practice' : ''} {r.stretches.length === 1 ? 'stretch' : 'stretches'}</button></li>)}</ul>
+          <ul>{records.map((r) => <li key={r.id}><button type="button" className="second" onClick={() => onRecord(r)}>{new Date(r.startedAt).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })}, {r.stretches.length} {isPractice(r.source) ? (r.stretches.length === 1 ? 'practice sentence' : 'practice sentences') : r.stretches.length === 1 ? 'stretch' : 'stretches'}</button></li>)}</ul>
         </section>
       )}
     </main>

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { PROBLEMS, NOTES } from '../copy.ts';
 import { NAME } from '../name.ts';
-import type { SavedRecord, SavedStretch } from '../store.ts';
+import { isPractice, type SavedRecord, type SavedStretch } from '../store.ts';
 import type { Row } from '../core/record.ts';
 import { Problem, Signed, signText, time, Voice, voiceText } from './bits.tsx';
 
-const SOURCES = { practice: 'the practice voice', tab: 'the sound of a shared tab', microphone: 'a microphone' };
+const SOURCES = { practice: 'the practice voice', avatar: 'the practice voice', tab: 'the sound of a shared tab', microphone: 'a microphone' };
 const missing = (r: Row) => r.state === 'not-heard' || r.state === 'no-speech';
 const ORDER = ['not-heard', 'no-speech', 'waiting', 'heard-near', 'heard', 'voice-only'];
 
@@ -16,13 +16,14 @@ export function RecordPage({ record, problem, note, example, onBack, onDelete }:
 
   const marked = record.stretches.flatMap((s) => s.rows.filter((r) => r.state === 'not-heard').map((r) => r.term));
   const found = record.stretches.flatMap((s) => s.rows.filter((r) => r.signed)).length;
-  const practice = record.source === 'practice';
+  const practice = isPractice(record.source), avatar = record.source === 'avatar';
   const date = new Date(record.startedAt).toLocaleString('en', { dateStyle: 'long', timeStyle: 'short' });
   return (
     <main className="record">
       {p && <Problem {...p} />}
       {note && NOTES[note] && <p className="note">{NOTES[note]}</p>}
       <h1>{example ? 'Example record' : `Record of ${date}`}</h1>
+      {avatar && <p>The signer in this record is Sign-Speak’s avatar, a computer figure and not a person. The voice is the practice voice.</p>}
       {example && <p>{example}</p>}
       <p className="lead">{!found ? 'None of your terms were found in the signing.' : marked.length ? `Signed and not heard: ${[...new Set(marked)].join(', ')}.` : 'Every term found in your signing was heard in the voice.'}</p>
 

@@ -15,6 +15,37 @@ export async function openCamera(): Promise<MediaStreamTrack> {
   } catch (e) { throw new MediaProblem(nameOf(e) === 'NotAllowedError' ? 'camera_denied' : nameOf(e) === 'NotReadableError' ? 'camera_busy' : 'camera_missing'); }
 }
 
+/** Sign-Speak's signing avatar in place of a camera: recorded clips drawn to a canvas that gives the same kind of track. */
+export class Avatar {
+  readonly track: MediaStreamTrack;
+  private clips: HTMLVideoElement[];
+  private now = 0;
+  private frame = 0;
+
+  private constructor(clips: HTMLVideoElement[]) {
+    this.clips = clips;
+    const c = document.createElement('canvas'), g = c.getContext('2d')!;
+    c.width = 640; c.height = 480;
+    const draw = () => { const v = this.clips[this.now], w = (v.videoWidth / v.videoHeight) * 480; g.drawImage(v, (640 - w) / 2, 0, w, 480); this.frame = requestAnimationFrame(draw); };
+    draw();
+    this.track = c.captureStream(30).getVideoTracks()[0];
+    this.track.contentHint = 'motion';
+  }
+  static async load(files: string[]): Promise<Avatar> {
+    try {
+      return new Avatar(await Promise.all(files.map((f) => new Promise<HTMLVideoElement>((done, fail) => {
+        const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src: f });
+        v.oncanplaythrough = () => done(v); v.onerror = () => fail(new Error('clip'));
+        v.load();
+      }))));
+    } catch { throw new MediaProblem('avatar_missing'); }
+  }
+  /** Shows the first frame of a clip, hands at rest. */
+  ready(i: number): void { this.now = i; this.clips[i].currentTime = 0; }
+  async sign(): Promise<void> { const v = this.clips[this.now]; await new Promise<void>((done) => { v.onended = () => done(); void v.play().catch(() => done()); }); }
+  stop(): void { cancelAnimationFrame(this.frame); this.clips.forEach((v) => v.pause()); }
+}
+
 export async function openMicrophone(): Promise<MediaStream> {
   try { return await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch (e) { throw new MediaProblem(nameOf(e) === 'NotAllowedError' ? 'microphone_denied' : 'microphone_missing'); }

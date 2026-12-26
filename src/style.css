@@ -73,18 +73,21 @@ tr > :last-child { border-radius: 0 6px 6px 0; }
 .problem p { margin: 0; }
 .note { font-weight: 600; color: var(--no); }
 
-.live { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); grid-template-areas: 'stage control' 'board board'; gap: 28px 40px; }
-.stage { grid-area: stage; } .control { grid-area: control; } .board { grid-area: board; }
+.live { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); grid-template-areas: 'stage control' 'stage swaps' 'board board'; grid-template-rows: auto 1fr auto; gap: 4px 40px; }
+.stage { grid-area: stage; } .control { grid-area: control; } .board { grid-area: board; margin-top: 20px; }
 .camera { position: relative; background: #17191c; border-radius: 6px; overflow: hidden; aspect-ratio: 4 / 3; display: grid; place-items: center; max-height: 62vh; width: 100%; }
+
+.camera { margin-bottom: 14px; }
 .camera.on { outline: 6px solid var(--act); }
 .camera video { width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
+.camera.avatar video { transform: none; }
 .camera p { position: absolute; color: #fff; padding: 20px; text-align: center; }
 .checks { list-style: none; padding: 0; margin: 12px 0; font-size: 17px; line-height: 23px; color: var(--soft); }
 .bad { color: var(--no); font-weight: 600; }
 .level { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 17px; }
 meter { flex: 1; min-width: 120px; height: 14px; }
 .status { min-height: 52px; }
-.swaps { margin: 20px 0 0; } .swaps legend { font-size: 19px; line-height: 25px; margin-bottom: 8px; }
+.swaps { grid-area: swaps; margin: 0 0 20px; } .swaps legend { font-size: 19px; line-height: 25px; margin-bottom: 8px; }
 .swaps label, .check { display: flex; gap: 12px; padding: 6px 0; cursor: pointer; }
 .said { margin: 20px 0; } .said dt { font-size: 17px; color: var(--soft); } .said dd { margin: 0 0 12px; overflow-wrap: anywhere; }
 .earlier { list-style: none; padding: 0; }
@@ -102,11 +105,11 @@ summary:hover { background: #d9dee3; }
   .setup, .live { display: block; }
   .setup header, .stage, .control, .board { margin-bottom: 28px; }
   .names { grid-template-columns: 1fr 1fr; } .term { grid-template-columns: 1fr 1fr; } .term button { grid-column: 1 / -1; justify-self: start; margin-bottom: 8px; }
-  .camera { max-height: 46vh; }
+  .camera { max-height: 34vh; } .live h1 { font-size: 24px; line-height: 28px; } .stage { margin-bottom: 16px; }
   .status { min-height: 0; }
   .terms thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .terms tbody, .terms tr { display: block; } .terms tr { padding: 10px 14px; border-radius: 6px; margin-bottom: 4px; }
-  .terms th, .terms td { display: block; padding: 2px 0; }
+  .terms th, .terms td { display: block; padding: 2px 0; } .terms .state { vertical-align: top; }
   .terms td:nth-child(2):not(:empty)::before { content: 'Signing: '; } .terms td:nth-child(3):not(:empty)::before { content: 'Voice: '; }
   .terms tr.not-heard, .terms tr.no-speech { background: #fbe9e6; } .terms tr > * { background: none !important; }
 }

@@ -3,11 +3,12 @@ import type { Row } from '../core/record.ts';
 import { NOTES } from '../copy.ts';
 import { CameraCheck, type Framing } from '../media.ts';
 import type { Run } from '../run.ts';
+import { AVATAR_LINES, isPractice } from '../store.ts';
 import { Signed, time, Voice } from './bits.tsx';
 
 export function Live({ run }: { run: Run }) {
   const v = useSyncExternalStore(run.subscribe, run.snapshot);
-  const practice = run.source === 'practice';
+  const practice = isPractice(run.source), avatar = run.source === 'avatar';
   const [marks, setMarks] = useState(true);
   const [aloud, setAloud] = useState(false);
   const [swaps, setSwaps] = useState(run.swaps);
@@ -20,33 +21,25 @@ export function Live({ run }: { run: Run }) {
   return (
     <main className="live">
       <section className="stage">
-        <Camera run={run} signing={v.phase === 'signing' || v.phase === 'talking'} />
+        <Camera run={run} avatar={avatar} signing={v.phase === 'signing' || v.phase === 'talking'} />
         <Level run={run} practice={practice} />
       </section>
 
       <section className="control">
-        <h1>{practice ? 'Practice, one sentence at a time' : 'Your talk'}</h1>
+        <h1>{avatar ? 'The avatar signs, one sentence at a time' : practice ? 'Practice, one sentence at a time' : 'Your talk'}</h1>
         <p className="status" role="status">{status(v.phase, v.queue, practice, last ? v.now - last.start : 0, run.stretchSeconds)}</p>
         {practice ? (
-          <button ref={main} className={`main big ${v.phase === 'signing' ? 'stop' : ''}`} disabled={!open} onClick={() => (v.phase === 'signing' ? run.stopSigning() : run.startSigning())}>
-            {v.phase === 'signing' ? 'Done signing' : 'Start signing'}
+          <button ref={main} className={`main big ${v.phase === 'signing' ? 'stop' : ''}`} disabled={!open || (avatar && v.phase === 'signing')} onClick={() => (v.phase === 'signing' ? run.stopSigning() : run.startSigning())}>
+            {avatar ? 'Let the avatar sign' : v.phase === 'signing' ? 'Done signing' : 'Start signing'}
           </button>
         ) : v.phase === 'talking' ? (
           <button className="second big" onClick={() => run.nextStretch()}>End this stretch now</button>
         ) : (
           <button ref={main} className="main big" disabled={v.phase !== 'ready'} onClick={() => run.startTalk()}>Start the record</button>
         )}
-        {practice && <p className="hint">Press the button or the space bar, sign one sentence, then press it again. Use one or two of your terms, for example “Gallaudet started it in 2003.” Spell names and field terms with your fingers.</p>}
+        {avatar && <p className="hint">The avatar was asked to sign: “{AVATAR_LINES[run.line].text}” It is a computer figure made by Sign-Speak, not a person, and IRIS 5 may read it differently each time.</p>}
+        {run.source === 'practice' && <p className="hint">Press the button or the space bar, sign one sentence, then press it again. Use one or two of your terms, for example “Gallaudet started it in 2003.” Spell names and field terms with your fingers. IRIS 5 misses some terms, and the results show which ones it found.</p>}
         {v.note && NOTES[v.note] && <p className="note" role="alert">{NOTES[v.note]}</p>}
-
-        {practice && run.terms.some((t) => t.plainer) && (
-          <fieldset className="swaps">
-            <legend>Words the practice voice should get wrong</legend>
-            {run.terms.filter((t) => t.plainer).map((t) => (
-              <label key={t.term}><input type="checkbox" checked={swaps.has(t.term)} onChange={() => flip(t.term)} /><span>Say “{t.plainer}” for <strong>{t.term}</strong></span></label>
-            ))}
-          </fieldset>
-        )}
       </section>
 
       <section className="board" aria-label="Your terms in this stretch">
@@ -64,10 +57,19 @@ export function Live({ run }: { run: Run }) {
             : <label className="check"><input type="checkbox" checked={!marks} onChange={(e) => setMarks(!e.target.checked)} /><span>Hide live results while I present</span></label>}
         </div>
         <div className="actions">
-          <button className="second" disabled={v.phase === 'finishing'} onClick={() => run.end()}>{v.stretches.length ? 'Finish and see the record' : 'Close the camera and go back'}</button>
+          <button className="second" disabled={v.phase === 'finishing'} onClick={() => run.end()}>{v.stretches.length ? 'Finish and see the record' : 'Close and go back'}</button>
           {v.left !== null && <span className="hint">{time(v.left)} left in this session</span>}
         </div>
       </section>
+
+      {practice && run.terms.some((t) => t.plainer) && (
+        <fieldset className="swaps">
+          <legend>Words the practice voice should get wrong</legend>
+          {run.terms.filter((t) => t.plainer).map((t) => (
+            <label key={t.term}><input type="checkbox" checked={swaps.has(t.term)} onChange={() => flip(t.term)} /><span>Say “{t.plainer}” for <strong>{t.term}</strong></span></label>
+          ))}
+        </fieldset>
+      )}
     </main>
   );
 }
@@ -76,11 +78,11 @@ const blank = (term: string): Row => ({ term, state: 'neither', signed: false, s
 
 function status(phase: string, queue: number | null, practice: boolean, into: number, length: number): string {
   switch (phase) {
-    case 'opening': return 'Opening the camera and connecting to Sign-Speak. This takes about five seconds.';
+    case 'opening': return 'Connecting to Sign-Speak. This takes about five seconds.';
     case 'waiting': return `Two sessions can run at the same time and both are in use. ${queue ? `You are number ${queue} in line.` : 'You are in line.'} This page starts by itself when a place is free.`;
-    case 'ready': return practice ? 'Ready. The camera is on and nothing is being read yet.' : 'Ready. Check the picture and the sound level, then start when your talk does.';
-    case 'signing': return 'Reading your signing.';
-    case 'reading': return 'IRIS 5 is finishing your sentence.';
+    case 'ready': return practice ? 'Ready. Nothing is being read yet.' : 'Ready. Check the picture and the sound level, then start when your talk does.';
+    case 'signing': return 'Reading the signing.';
+    case 'reading': return 'IRIS 5 is finishing the sentence.';
     case 'speaking': return 'The practice voice is speaking.';
     case 'listening': return 'Speech recognition is finishing the last words.';
     case 'talking': return `Recording. This stretch closes in ${time(length - into)}, and the next one starts by itself.`;
@@ -116,29 +118,30 @@ function Earlier({ rows }: { rows: { index: number; settled: boolean; rows: Row[
   );
 }
 
-function Camera({ run, signing }: { run: Run; signing: boolean }) {
+function Camera({ run, signing, avatar }: { run: Run; signing: boolean; avatar: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
-  const [check, setCheck] = useState<{ fps: number | null; framing: Framing | null }>({ fps: null, framing: null });
+  const [check, setCheck] = useState<{ fps: number | null; framing: Framing | null; noFace: number }>({ fps: null, framing: null, noFace: 0 });
   const track = run.camera;
   useEffect(() => {
     if (!track || !video.current) return;
     video.current.srcObject = new MediaStream([track]);
     void video.current.play().catch(() => {});
+    if (avatar) return;
     const c = new CameraCheck(video.current);
-    const id = setInterval(() => { try { setCheck({ fps: c.fps(), framing: c.framing() }); } catch { /* a frame was not ready */ } }, 1000);
+    const id = setInterval(() => { try { const framing = c.framing(); setCheck((k) => ({ fps: c.fps(), framing, noFace: framing?.faces === 0 ? k.noFace + 1 : 0 })); } catch { /* a frame was not ready */ } }, 1000);
     return () => { clearInterval(id); c.stop(); };
-  }, [track]);
-  const { fps, framing } = check;
+  }, [track, avatar]);
+  const { fps, framing, noFace } = check;
   const slow = fps !== null && fps < 25;
-  const frame = !framing ? null : framing.faces === 0 ? 'No face found. Sit facing the camera with your head and both hands in the picture.'
+  const frame = !framing ? null : framing.faces === 0 ? (noFace >= 5 ? 'The size check finds no face. If you face the camera with your head and both hands in the picture, you can go on.' : null)
     : framing.faces > 1 ? `${framing.faces} people are in the picture. Only one signer can be read; ask others to move out of view.`
     : framing.height < SMALL ? 'You are small in the picture. Move closer until your head and waist fill it.'
     : framing.height > LARGE ? 'You are very close. Move back until both hands stay in the picture.' : 'Good size in the picture.';
-  const badFrame = !!frame && !frame.startsWith('Good');
+  const badFrame = !!frame && !!framing?.faces && !frame.startsWith('Good');
   return (
     <>
-      <div className={`camera ${signing ? 'on' : ''}`}><video ref={video} muted playsInline aria-label="Your camera" />{!track && <p>Waiting for the camera. Your browser may ask you to allow it.</p>}</div>
-      {track && (
+      <div className={`camera ${signing ? 'on' : ''} ${avatar ? 'avatar' : ''}`}><video ref={video} muted playsInline aria-label={avatar ? 'Sign-Speak’s signing avatar' : 'Your camera'} />{!track && <p>{avatar ? 'Loading the avatar.' : 'Waiting for the camera. Your browser may ask you to allow it.'}</p>}</div>
+      {track && !avatar && (
         <ul className="checks" aria-live="polite">
           <li className={slow ? 'bad' : ''}>{fps === null ? 'Measuring the camera’s speed' : slow ? `The camera gives ${Math.round(fps)} frames a second. At 15 the text broke in our test; at 30 it held. Add light and close other apps that use video.` : `The camera gives ${Math.round(fps)} frames a second.`}</li>
           {frame && <li className={badFrame ? 'bad' : ''}>{frame}</li>}
@@ -147,8 +150,8 @@ function Camera({ run, signing }: { run: Run; signing: boolean }) {
     </>
   );
 }
-/** Face height as a share of picture height, set from talk recordings whose terms were and were not read. */
-const SMALL = 0.13, LARGE = 0.5;
+/** Face height as a share of picture height. In the talk recordings IRIS 5 could read it was 0.22 to 0.38. */
+const SMALL = 0.18, LARGE = 0.5;
 
 function Level({ run, practice }: { run: Run; practice: boolean }) {
   const [level, setLevel] = useState(0);

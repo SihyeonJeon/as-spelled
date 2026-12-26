@@ -2,8 +2,8 @@
 import { ApiProblem, Connection, type Opened, type ServerEvent } from './connection.ts';
 import { SENTENCE_SETTLE, SETTLE, TermRecord, type StretchRecord } from './core/record.ts';
 import { replaceTerms } from './core/text.ts';
-import { MediaProblem, openCamera, openMicrophone, openTab, Sound } from './media.ts';
-import { saveRecord, type SavedRecord, type Source, type Term } from './store.ts';
+import { Avatar, MediaProblem, openCamera, openMicrophone, openTab, Sound } from './media.ts';
+import { AVATAR_LINES, isPractice, saveRecord, type SavedRecord, type Source, type Term } from './store.ts';
 
 export type Phase =
   | 'opening' | 'waiting' | 'ready'
@@ -24,6 +24,9 @@ export class Run {
   readonly stretchSeconds: number;
   /** Terms the practice voice replaces with their plainer word. */
   swaps: Set<string>;
+  /** Which of the avatar's sentences comes next. */
+  line = 0;
+  private avatar: Avatar | null = null;
   private record: TermRecord;
   private connection: Connection | null = null;
   private opened: Opened | null = null;
@@ -42,7 +45,7 @@ export class Run {
   constructor(source: Source, terms: Term[], stretchSeconds: number) {
     this.source = source; this.terms = terms; this.stretchSeconds = stretchSeconds;
     this.swaps = new Set(terms.filter((t) => t.plainer).slice(0, 1).map((t) => t.term));
-    this.record = new TermRecord(terms.map((t) => t.term), source === 'practice' ? { mode: 'sentence' } : { mode: 'timed', length: stretchSeconds });
+    this.record = new TermRecord(terms.map((t) => t.term), isPractice(source) ? { mode: 'sentence' } : { mode: 'timed', length: stretchSeconds });
   }
 
   subscribe = (f: () => void) => { this.listeners.add(f); return () => { this.listeners.delete(f); }; };
@@ -57,13 +60,14 @@ export class Run {
       const heard = this.source === 'tab' ? await openTab() : this.source === 'microphone' ? await openMicrophone() : null;
       this.sound = new Sound(heard);
       if (this.stopped) return this.release();
-      this.camera = await openCamera();
+      if (this.source === 'avatar') this.avatar = await Avatar.load(AVATAR_LINES.map((l) => l.file));
+      this.camera = this.avatar?.track ?? (await openCamera());
       if (this.stopped) return this.release();
       this.camera.onended = () => this.fail('camera_lost');
       if (heard) this.sound.track.onended = () => this.fail('sound_lost');
       this.set({});
       this.connection = new Connection(this.onEvent, () => this.fail('connection_lost'));
-      this.opened = await this.connection.open(this.source === 'practice' ? 'sentence' : 'timed', this.sound.track, this.camera);
+      this.opened = await this.connection.open(isPractice(this.source) ? 'sentence' : 'timed', this.sound.track, this.camera);
     } catch (e) {
       if (!this.stopped) this.fail(e instanceof MediaProblem || e instanceof ApiProblem ? e.code : 'service_error');
     }
@@ -95,7 +99,7 @@ export class Run {
     const left = this.opened ? this.opened.sessionSeconds - t : null;
     this.set({ left });
     if (left !== null && left <= 0) return void this.end('session_limit');
-    if (this.source === 'practice') {
+    if (isPractice(this.source)) {
       if (this.view.phase === 'signing' && t - this.sentenceStart > LONGEST_SENTENCE) void this.stopSigning();
       if (this.view.phase === 'ready' && t - this.lastUse > IDLE) void this.end('idle');
     } else if (this.view.phase === 'ready' && t > IDLE) void this.end('idle');
@@ -114,6 +118,7 @@ export class Run {
     this.record.open(this.sentenceStart);
     this.connection!.send('slr.start');
     this.set({ phase: 'signing', note: null });
+    if (this.avatar) void sleep(0.4).then(() => this.avatar?.sign()).then(() => this.stopSigning());
   }
 
   async stopSigning() {
@@ -149,6 +154,7 @@ export class Run {
   private backToReady(note: string | null) {
     if (note) this.record.discard();
     this.lastUse = this.clock();
+    if (this.avatar) this.avatar.ready((this.line = (this.line + 1) % AVATAR_LINES.length));
     this.refresh();
     this.set({ phase: 'ready', note });
   }
@@ -186,6 +192,7 @@ export class Run {
     clearInterval(this.timer);
     this.connection?.close();
     if (this.camera) { this.camera.onended = null; this.camera.stop(); }
+    this.avatar?.stop();
     this.sound?.stop();
   }
 
@@ -193,7 +200,7 @@ export class Run {
     const S = this.view.stretches;
     if (!this.opened || !S.length) return null;
     return {
-      id: this.id, startedAt: this.startedAt.toISOString(), source: this.source, stretchSeconds: this.source === 'practice' ? null : this.stretchSeconds, models: this.opened.models, terms: this.terms.map((t) => t.term),
+      id: this.id, startedAt: this.startedAt.toISOString(), source: this.source, stretchSeconds: isPractice(this.source) ? null : this.stretchSeconds, models: this.opened.models, terms: this.terms.map((t) => t.term),
       stretches: S.map((s) => ({ from: s.start, to: s.end ?? this.view.now, settled: s.settled, speech: s.speech, dropped: s.dropped, rows: s.rows, practice: this.practice.get(s.index) })),
     };
   }

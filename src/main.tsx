@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/atkinson-hyperlegible-next';
 import './style.css';
 import { Run } from './run.ts';
-import { deleteRecord, loadGlossary, loadRecords, saveGlossary, type SavedRecord, type Source, type Term } from './store.ts';
+import { AVATAR_TERMS, deleteRecord, loadGlossary, loadRecords, saveGlossary, type SavedRecord, type Source, type Term } from './store.ts';
 import { Consent } from './ui/Consent.tsx';
 import { Live } from './ui/Live.tsx';
 import { RecordPage } from './ui/Record.tsx';
@@ -22,7 +22,7 @@ function App() {
   if (page.at === 'consent') {
     const agree = () => {
       const terms = [...new Map(glossary.map((g) => ({ term: g.term.trim(), plainer: g.plainer.trim() })).filter((g) => g.term).map((g) => [g.term.toLowerCase(), g])).values()];
-      const run = new Run(page.source, terms, page.stretch);
+      const run = new Run(page.source, page.source === 'avatar' ? AVATAR_TERMS : terms, page.stretch);
       void run.open();
       setPage({ at: 'run', run });
     };
