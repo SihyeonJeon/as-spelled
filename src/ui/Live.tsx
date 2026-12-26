@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Row } from '../core/record.ts';
+import { sumUp } from '../core/summary.ts';
 import { NOTES } from '../copy.ts';
 import { CameraCheck, type Framing } from '../media.ts';
 import type { Run } from '../run.ts';
@@ -110,10 +111,7 @@ function Terms({ rows, started, avatar, said }: { rows: Row[]; started: boolean;
 function Earlier({ rows }: { rows: { index: number; settled: boolean; rows: Row[] }[] }) {
   return (
     <ul className="earlier">
-      {[...rows].reverse().slice(0, 4).map((s) => {
-        const missing = s.rows.filter((r) => r.state === 'not-heard').map((r) => r.term);
-        return <li key={s.index}><strong>Stretch {s.index + 1}:</strong> {!s.settled ? 'waiting for the last words' : missing.length ? `signed and not heard: ${missing.join(', ')}` : s.rows.some((r) => r.signed) ? 'every term found in your signing was heard' : 'no term was found in your signing'}</li>;
-      })}
+      {[...rows].reverse().slice(0, 4).map((s) => <li key={s.index}><strong>Stretch {s.index + 1}.</strong> {s.settled ? sumUp(s.rows) : 'Waiting for the last words.'}</li>)}
     </ul>
   );
 }

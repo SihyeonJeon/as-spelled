@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { PROBLEMS, NOTES } from '../copy.ts';
 import { NAME } from '../name.ts';
 import { isPractice, type SavedRecord, type SavedStretch } from '../store.ts';
-import type { Row } from '../core/record.ts';
+import { isMiss, sumUp } from '../core/summary.ts';
 import { Misread, Problem, Signed, signText, time, Voice, voiceText } from './bits.tsx';
 
 const SOURCES = { practice: 'the practice voice', avatar: 'the practice voice', tab: 'the sound of a shared tab', microphone: 'a microphone' };
-const missing = (r: Row) => r.state === 'not-heard' || r.state === 'no-speech';
 const ORDER = ['not-heard', 'no-speech', 'waiting', 'heard-near', 'heard', 'voice-only'];
 
 export function RecordPage({ record, problem, note, example, onBack, onDelete }: { record: SavedRecord | null; problem?: string | null; note?: string | null; example?: string; onBack: () => void; onDelete?: () => void }) {
@@ -14,8 +13,6 @@ export function RecordPage({ record, problem, note, example, onBack, onDelete }:
   const p = problem ? PROBLEMS[problem] ?? PROBLEMS.service_error : null;
   if (!record) return <main className="record">{p && <Problem {...p} />}{note && NOTES[note] && <p className="note">{NOTES[note]}</p>}{!p && !note && <h1>Nothing was recorded</h1>}<div className="actions"><button className="main" autoFocus onClick={onBack}>Back to the start</button></div></main>;
 
-  const marked = record.stretches.flatMap((s) => s.rows.filter((r) => r.state === 'not-heard').map((r) => r.term));
-  const found = record.stretches.flatMap((s) => s.rows.filter((r) => r.signed)).length;
   const practice = isPractice(record.source), avatar = record.source === 'avatar';
   const date = new Date(record.startedAt).toLocaleString('en', { dateStyle: 'long', timeStyle: 'short' });
   return (
@@ -25,7 +22,7 @@ export function RecordPage({ record, problem, note, example, onBack, onDelete }:
       <h1>{example ? 'Example record' : `Record of ${date}`}</h1>
       {avatar && <p>The signer in this record is Sign-Speak’s avatar, a computer figure and not a person. The voice is the practice voice.</p>}
       {example && <p>{example}</p>}
-      <p className="lead">{!found ? 'None of your terms were found in the signing.' : marked.length ? `Signed and not heard: ${[...new Set(marked)].join(', ')}.` : 'Every term found in the signing was heard in the voice.'}</p>
+      <p className="lead">{sumUp(record.stretches.flatMap((s) => s.rows))}</p>
 
       {record.stretches.map((s, i) => <Stretch key={i} s={s} n={i + 1} practice={practice} avatar={avatar} />)}
 
@@ -68,7 +65,7 @@ function Stretch({ s, n, practice, avatar }: { s: SavedStretch; n: number; pract
                 <Misread row={r} said={s.practice} />
                 {r.heardInterimOnly && <span className="words">Seen while speech was being written, and missing from the finished text.</span>}
                 {r.closest && <span className="words">Closest spelling heard: “{r.closest}”</span>}
-                {missing(r) && r.words && <span className="words">Words heard around then: “{r.words}”</span>}
+                {isMiss(r) && r.words && <span className="words">Words heard around then: “{r.words}”</span>}
                 {r.state === 'not-heard' && !r.words && <span className="words">No words were heard around then.</span>}
               </td>
             </tr>

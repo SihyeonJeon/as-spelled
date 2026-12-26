@@ -11,6 +11,14 @@ const states = (r: TermRecord, now: number) => r.record(now).map((s) => s.rows.m
 const talk = (terms: string[], length = 60) => { const r = new TermRecord(terms, { mode: 'timed', length }); r.open(0); return r; };
 const one = (want: State, got: State[][]) => assert.deepEqual(got, [[want]]);
 
+import { sumUp } from '../src/core/summary.ts';
+test('a summary never counts a term without speech, or without an answer, as heard', () => {
+  const r = talk(['GPU', '2014']);
+  slr(r, 10, 'the GPU'); asr(r, 'a', 9, 12, 'the GPU', true);
+  assert.equal(sumUp(r.record(60)[0].rows), 'Every term found in the signing was heard in the voice.');
+  const q = talk(['GPU']); slr(q, 10, 'the GPU'); q.close(30);
+  assert.match(sumUp(q.record(31)[0].rows), /no answer yet/); assert.equal(q.record(100)[0].rows[0].state, 'no-speech'); assert.match(sumUp(q.record(100)[0].rows), /not heard: GPU/);
+});
 test('waits for the stretch to settle before writing "not heard"', () => {
   const r = talk(['GPU']);
   slr(r, 10, 'use the GPU'); asr(r, 'a', 9, 12, 'use the new thing', true);
