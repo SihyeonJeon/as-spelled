@@ -15,9 +15,9 @@ import { sumUp } from '../src/core/summary.ts';
 test('a summary never counts a term without speech, or without an answer, as heard', () => {
   const r = talk(['GPU', '2014']);
   slr(r, 10, 'the GPU'); asr(r, 'a', 9, 12, 'the GPU', true);
-  assert.equal(sumUp(r.record(60)[0].rows), 'Every term found in the signing was heard in the voice.');
+  assert.equal(sumUp(r.record(60)[0].rows), 'Every term found in the signing was also found in the voice.');
   const q = talk(['GPU']); slr(q, 10, 'the GPU'); q.close(30);
-  assert.match(sumUp(q.record(31)[0].rows), /no answer yet/); assert.equal(q.record(100)[0].rows[0].state, 'no-speech'); assert.match(sumUp(q.record(100)[0].rows), /not heard: GPU/);
+  assert.match(sumUp(q.record(31)[0].rows), /no answer yet/); assert.equal(q.record(100)[0].rows[0].state, 'no-speech'); assert.match(sumUp(q.record(100)[0].rows), /no speech was recognized: GPU/);
 });
 test('waits for the stretch to settle before writing "not heard"', () => {
   const r = talk(['GPU']);

@@ -3,7 +3,9 @@ import { closest, find, tokenize, type Hit } from './text.ts';
 import { Stream, type TranscriptEvent, type Word } from './stream.ts';
 
 export type Sighting = { term: string; kind: Hit['kind']; text: string; time: number; lo: number; hi: number; seen: number; seenAt: number; live: boolean; stretch?: number };
-export type State = 'waiting' | 'heard' | 'heard-near' | 'not-heard' | 'no-speech' | 'voice-only' | 'neither';
+export type State = 'waiting' | 'heard' | 'heard-near' | 'not-heard' | 'plainer' | 'no-speech' | 'voice-only' | 'neither';
+/** How often speech recognition wrote the expected plainer word and the term itself in a stretch. */
+export type Counts = { word: string; count: number; term: number };
 export type Row = {
   term: string;
   state: State;
@@ -20,6 +22,10 @@ export type Row = {
   words: string | null;
   /** The recognized words spelled most like the term, when any come near. */
   closest: string | null;
+  /** Set when the plainer word given for this term was found in the voice. */
+  plainer?: Counts;
+  /** Set when the term was credited from words spoken after the stretch ended, or before it began. */
+  from?: { when: 'after' | 'before'; words: string };
 };
 export type StretchRecord = { index: number; start: number; end: number | null; settled: boolean; speech: string; dropped: string[]; rows: Row[] };
 export type Options = {
@@ -30,24 +36,32 @@ export type Options = {
   margin?: number;
   /** Seconds after a stretch ends before "not heard" may be written. */
   settle?: number;
+  /** For each term, a word an interpreter might use in its place. */
+  plainer?: Map<string, string>;
 };
 
 /** Usual delay from signing and from speech to running text, seconds; from the logs of 12 real-time runs. */
 const SIGN_DELAY = 0.8, VOICE_DELAY = 0.65;
 export const MARGIN = 12, SETTLE = 15, SENTENCE_SETTLE = 4;
+/** The words spoken within a few seconds of a moment. */
+const around = (words: Word[], t: number) => words.filter((w) => w.time >= t - 4 && w.time <= t + 4).map((w) => w.w).join(' ');
 const tidy = (s: string) => s.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
 
 export class TermRecord {
   readonly terms: string[];
-  readonly o: Required<Options>;
+  readonly o: Required<Omit<Options, 'plainer'>>;
+  readonly plainer: Map<string, string>;
   readonly signed: Sighting[] = [];
   readonly heard: Sighting[] = [];
+  /** Where the plainer words were heard, each under the term it stands for. */
+  readonly instead: Sighting[] = [];
   readonly stretches: { start: number; end: number | null }[] = [];
   private signs = new Map<string, Stream>();
   private voice = new Stream(true, VOICE_DELAY);
 
   constructor(terms: string[], o: Options) {
     this.terms = terms;
+    this.plainer = o.plainer ?? new Map();
     const timed = o.mode === 'timed';
     this.o = { mode: o.mode, length: o.length ?? 90, margin: timed ? o.margin ?? MARGIN : 0, settle: o.settle ?? (timed ? SETTLE : SENTENCE_SETTLE) };
   }
@@ -57,7 +71,7 @@ export class TermRecord {
   /** Drops the newest stretch and what was found in it, for a sentence that could not be read or voiced. */
   discard(): void {
     const s = this.stretches.pop();
-    if (s) for (const book of [this.signed, this.heard]) for (let i = book.length - 1; i >= 0; i--) if (book[i].seenAt >= s.start) book.splice(i, 1);
+    if (s) for (const book of [this.signed, this.heard, this.instead]) for (let i = book.length - 1; i >= 0; i--) if (book[i].seenAt >= s.start) book.splice(i, 1);
   }
   /** Ends the running stretch now and starts the next one. */
   cut(t: number): void { this.close(t); this.open(t); }
@@ -77,16 +91,24 @@ export class TermRecord {
     } else if (m.type.startsWith('asr.transcript.')) {
       this.voice.feed(t, m);
       this.track(t, this.voice, this.heard, '');
+      if (this.plainer.size) this.track(t, this.voice, this.instead, '', this.findPlainer);
     }
     this.tick(t);
   }
 
   private owner = new WeakMap<Sighting, string>();
-  private track(t: number, stream: Stream, book: Sighting[], item: string) {
+  /** The plainer word of a term, leaving out places where the words are the term itself. */
+  private findPlainer = (term: string, w: string[], tk?: ReturnType<typeof tokenize>): Hit[] => {
+    const word = this.plainer.get(term);
+    if (!word) return [];
+    const own = find(term, w, tk);
+    return find(word, w, tk).filter((h) => !own.some((x) => x.from <= h.to && h.from <= x.to));
+  };
+  private track(t: number, stream: Stream, book: Sighting[], item: string, look = find) {
     const W = stream.words(), w = W.map((x) => x.w), tk = tokenize(w), seen = t - stream.delay;
     for (const term of this.terms) {
       const free = new Set(book.filter((x) => x.term === term && this.owner.get(x) === item));
-      for (const h of find(term, w, tk)) {
+      for (const h of look(term, w, tk)) {
         const time = W[h.to].time, lo = W[h.from].lo, hi = W[h.to].hi;
         let x: Sighting | undefined;
         for (const c of free) {
@@ -129,6 +151,7 @@ export class TermRecord {
       const rows = this.terms.map((term): Row => {
         const S = this.signed.filter((s) => s.term === term), H = this.heard.filter((h) => h.term === term);
         const here = S.filter((s) => this.at(s) === i);
+        const P = this.instead.filter((p) => p.term === term && this.index(this.spokenAt(p)) === i);
         const row: Row = { term, state: 'neither', signed: here.length > 0, signedAs: null, signedInLatest: here.some((s) => s.live), heardAs: null, heardInterimOnly: false, words: null, closest: null };
         if (here.length && !here.some((s) => s.kind === 'exact')) row.signedAs = (here.find((s) => s.live) ?? here[0]).text;
         let V = H.filter((h) => this.index(this.spokenAt(h)) === i || (M > 0 && here.some((s) => reach(s, h))));
@@ -138,6 +161,7 @@ export class TermRecord {
           const best = V.find((h) => h.live && h.kind === 'exact') ?? V.find((h) => h.kind === 'exact') ?? V.find((h) => h.live) ?? V[0];
           if (best.kind === 'near') row.heardAs = best.text;
           row.heardInterimOnly = !V.some((h) => h.live);
+          if (!V.some((h) => this.index(this.spokenAt(h)) === i)) row.from = { when: this.spokenAt(best) >= (st.end ?? Infinity) ? 'after' : 'before', words: around(words, this.spokenAt(best)) };
           row.state = here.length ? (best.kind === 'near' ? 'heard-near' : 'heard') : 'voice-only';
         } else if (here.length) {
           if (!settled) row.state = 'waiting';
@@ -147,6 +171,11 @@ export class TermRecord {
             row.closest = closest(term, [...mine.map((w) => w.w), ...lost.flatMap((d) => d.text.split(' '))]);
             row.state = mine.length || near.length ? 'not-heard' : 'no-speech';
           }
+        }
+        if (P.length) {
+          const count = (b: Sighting[]) => b.filter((x) => x.live).length || (b.length ? 1 : 0);
+          row.plainer = { word: this.plainer.get(term)!, count: count(P), term: count(V) };
+          if (!V.length) { row.state = settled ? 'plainer' : 'waiting'; if (settled) row.words = around(words, (P.find((p) => p.live) ?? P[0]).time); }
         }
         return row;
       });

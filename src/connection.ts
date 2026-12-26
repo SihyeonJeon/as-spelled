@@ -63,11 +63,18 @@ export class Connection {
     return { sessionSeconds: s.sessionSeconds, models: s.models };
   }
 
-  /** Video frames a second leaving this device now; null before the first measurement. */
+  /** Video frames a second this browser is sending now; null before the first measurement. */
   async sentRate(): Promise<number | null> {
     let fps: number | null = null;
     (await this.pc?.getStats().catch(() => null))?.forEach((r) => { if (r.type === 'outbound-rtp' && r.kind === 'video') fps = r.framesPerSecond ?? null; });
     return fps;
+  }
+
+  /** Video frames this browser has sent so far. */
+  async sentFrames(): Promise<number | null> {
+    let n: number | null = null;
+    (await this.pc?.getStats().catch(() => null))?.forEach((r) => { if (r.type === 'outbound-rtp' && r.kind === 'video') n = r.framesSent ?? null; });
+    return n;
   }
 
   send(type: string): void { if (this.channel?.readyState === 'open') this.channel.send(JSON.stringify({ type, event_id: crypto.randomUUID() })); }

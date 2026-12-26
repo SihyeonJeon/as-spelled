@@ -10,7 +10,7 @@ The interpreter stays. The app doesn't speak for you in a talk and doesn't rate 
 
 Choose **Practice alone, with my camera**. Sign one sentence with one or two of your terms. A computer voice says what IRIS 5 read and swaps the terms you picked for plainer words. Its sound goes through the same speech recognition as an interpreter's would. You don't need to speak or hear.
 
-Without a camera, choose **See it work without a camera**. Sign-Speak's avatar, a computer figure, signs two sentences in place of you and goes through the same session. **Open an example record** shows a saved record of one such run and starts no session. The four avatar terms were each found in five of five deployed runs on 26 December 2026.
+Without a camera, choose **See it work without a camera**. Sign-Speak's avatar, a computer figure, signs two sentences in place of you and goes through the same session. The app knows what the avatar was asked to sign, so a term IRIS 5 misses is named as its miss, with what it wrote instead. **Open the example record** shows one such run and starts no session.
 
 ## How it uses the Sign-Speak API
 
@@ -21,20 +21,25 @@ Without a camera, choose **See it work without a camera**. Sign-Speak's avatar, 
 | Signing, in practice | `slr` events | `iris.5.gaze`, interim `iris.5.glance`, one sentence at a time |
 | Voice | `asr` events | `asr.1` |
 | Practice voice | `POST /v1/audio/speech` | `tts.1` |
-| Spending guard | `GET /v1/usage` | last 24 hours |
+| Spending guard | `GET /v1/usage` | about the last 24 hours |
 
-`src/core` holds the matcher and the record. It keeps a term from the first time it appears in running text, because later text can drop it. It also looks for the spoken word up to 12 seconds across a stretch boundary, and waits 15 seconds after a stretch ends before it writes "not heard".
+`src/core` holds the matcher and the record. It keeps a term from the first time it appears in running text, because later text can drop it.
+
+- In a talk it looks for the spoken word up to 12 seconds across a stretch boundary and waits 15 seconds after a stretch ends before it writes "not heard". When the presenter finishes, it listens for 6 more seconds and then closes the record.
+- In practice a sentence keeps to itself: nothing is looked for across a boundary, and "not heard" is written 4 seconds after the sentence ends.
+- In a talk each term can have a second word, a plainer one an interpreter might say. The record counts both words in the voice for each stretch. When only the plainer word was written, the row says so, whether or not IRIS 5 found the term in the signing.
 
 ## What it can't show
 
-- A term voiced once and replaced later in the same stretch reads "Heard".
+- A term voiced once and replaced later in the same stretch reads "Heard". If you listed the plainer word, both counts are shown.
+- The app counts words. It can't tell why an interpreter chose one.
 - Speech recognition doesn't tell speakers apart.
-- "Not found" in the signing means IRIS 5 didn't return the term. You may have signed it.
-- "Not heard" means speech recognition didn't write the term. In the example record the practice voice says Gallaudet and the text reads "Geladet".
+- "Not returned by IRIS 5" is a gap in the reading. You may have signed the term. In our test on recorded public talks by Deaf presenters, with no glossary sent, `iris.5.glance` returned 67 of 92 terms and `iris.5.gaze` 64 of 86.
+- "Not heard" means speech recognition didn't write the term. The interpreter may have said it.
 
 ## Privacy
 
-Video and voice go to Sign-Speak's API. The app's server passes on the connection setup and the practice sentences, and stores neither them nor the glossary. Records stay in the browser until you export or delete them. One cookie holds a date and a count of today's sessions.
+Video and voice go to Sign-Speak's API. The app's server passes on the connection setup and the practice sentences, and stores neither them nor the glossary. Its log holds the kind of an error and an HTTP status, never what was sent; `test/server.test.ts` checks this. Records stay in the browser until you delete them. The latest 50 are kept, and an export makes a copy. One cookie holds a date and a count of today's sessions.
 
 ## Run it
 
@@ -47,10 +52,12 @@ SIGN_SPEAK_API_KEY=... TOKEN_SECRET=any-long-random-text npm run dev
 npm test
 ```
 
-Limits come from the environment: `APP_OPEN` (`no` turns new sessions off), `SESSION_SECONDS` (360, at most 720), `SESSIONS_PER_VISITOR_PER_DAY` (12), `SESSIONS_PER_ADDRESS_PER_DAY` (40), `DAILY_SIGN_MINUTES` (40) and `DAILY_CREDITS` (45). The daily values count everything the Sign-Speak account used in the last 24 hours.
+Limits come from the environment: `APP_OPEN` (`no` turns new sessions off), `SESSION_SECONDS` (360, at most 720), `SESSIONS_PER_VISITOR_PER_DAY` (12), `SESSIONS_PER_ADDRESS_PER_DAY` (40), `DAILY_SIGN_MINUTES` (40) and `DAILY_CREDITS` (45). The daily values count everything the Sign-Speak account used in about the last 24 hours: the window starts on the full hour, so it covers 24 to 25 hours. The server ends each call 20 seconds after `SESSION_SECONDS`, counted from when the call was created, whatever the browser does.
+
+Tested in Chrome 159 on Linux.
 
 ## Third-party parts
 
-The two clips in `public/avatar` were made with Sign-Speak's avatar through its API. No person appears in them.
+The clips in `public/avatar` and `public/asl` were made with Sign-Speak's avatar through its API. No person appears in them. The English each ASL clip was made from is in `src/ui/bits.tsx`.
 
-React (MIT), MediaPipe Tasks Vision and its BlazeFace model (Apache 2.0, runs in the browser to check your size in the picture), Atkinson Hyperlegible Next (SIL Open Font License 1.1, licence in `public/vendor`).
+React (MIT). MediaPipe Tasks Vision (Apache-2.0, the `license` field of its `@mediapipe/tasks-vision` package) runs in the browser to check your size in the picture. The face model it loads, `blaze_face_short_range.tflite` (float16, version 1), was downloaded from Google's MediaPipe model store, `storage.googleapis.com/mediapipe-models`. The file carries no licence text, and the npm package doesn't contain it. Atkinson Hyperlegible Next (SIL Open Font License 1.1, licence in `public/vendor`).

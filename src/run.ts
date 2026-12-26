@@ -10,13 +10,15 @@ export type Phase =
   | 'signing' | 'reading' | 'speaking' | 'listening' // one practice sentence
   | 'talking' | 'finishing' // a talk
   | 'ended';
-export type View = { phase: Phase; queue: number | null; problem: string | null; note: string | null; stretches: StretchRecord[]; practice: string[]; speech: string; left: number | null; now: number; sent: number | null };
+/** What the app knows about a practice sentence besides its rows; `sent` is the frames a second the browser sent during it. */
+export type SentenceNotes = { practice?: string; asked?: string; read?: string; sent?: number };
+export type View = { phase: Phase; queue: number | null; problem: string | null; note: string | null; stretches: StretchRecord[]; about: SentenceNotes[]; unsaved: boolean; speech: string; left: number | null; now: number; sent: number | null };
 
 const LONGEST_SENTENCE = 25, IDLE = 150;
 const sleep = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
 
 export class Run {
-  view: View = { phase: 'opening', queue: null, problem: null, note: null, stretches: [], practice: [], speech: '', left: null, now: 0, sent: null };
+  view: View = { phase: 'opening', queue: null, problem: null, note: null, stretches: [], about: [], unsaved: false, speech: '', left: null, now: 0, sent: null };
   camera: MediaStreamTrack | null = null;
   sound: Sound | null = null;
   readonly source: Source;
@@ -38,14 +40,16 @@ export class Run {
   private lastSaved = 0;
   private lastUse = 0;
   private sentenceStart = 0;
-  private practice = new Map<number, string>();
+  private stopping = false;
+  private notes: SentenceNotes[] = [];
+  private sentBefore: Promise<number | null> = Promise.resolve(null);
   private finalText: ((text: string) => void) | null = null;
   private stopped = false;
 
   constructor(source: Source, terms: Term[], stretchSeconds: number) {
     this.source = source; this.terms = terms; this.stretchSeconds = stretchSeconds;
     this.swaps = new Set(terms.filter((t) => t.plainer).slice(0, 1).map((t) => t.term));
-    this.record = new TermRecord(terms.map((t) => t.term), isPractice(source) ? { mode: 'sentence' } : { mode: 'timed', length: stretchSeconds });
+    this.record = new TermRecord(terms.map((t) => t.term), isPractice(source) ? { mode: 'sentence' } : { mode: 'timed', length: stretchSeconds, plainer: new Map(terms.filter((t) => t.plainer).map((t) => [t.term, t.plainer])) });
   }
 
   subscribe = (f: () => void) => { this.listeners.add(f); return () => { this.listeners.delete(f); }; };
@@ -117,37 +121,49 @@ export class Run {
 
   private refresh() {
     const t = this.clock(), stretches = this.record.record(t);
-    this.set({ now: t, stretches, speech: (stretches.at(-1)?.speech ?? '').split(' ').slice(-40).join(' '), practice: stretches.map((_, i) => this.practice.get(i) ?? '') });
+    this.set({ now: t, stretches, speech: (stretches.at(-1)?.speech ?? '').split(' ').slice(-40).join(' '), about: stretches.map((_, i) => this.notes[i] ?? {}) });
     if (t - this.lastSaved > 5) { this.lastSaved = t; this.save(); }
   }
 
   // ---- practice, one sentence at a time ----
   startSigning() {
     if (this.view.phase !== 'ready') return;
+    this.stopping = false;
     this.sentenceStart = this.clock();
     this.record.open(this.sentenceStart);
+    this.notes[this.record.stretches.length - 1] = this.avatar ? { asked: AVATAR_LINES[this.line].text } : {};
+    this.sentBefore = this.connection!.sentFrames();
     this.connection!.send('slr.start');
     this.set({ phase: 'signing', note: null });
+    this.refresh();
     if (this.avatar) void sleep(0.4).then(() => this.avatar?.sign()).then(() => this.stopSigning());
   }
 
   async stopSigning() {
-    if (this.view.phase !== 'signing') return;
+    if (this.view.phase !== 'signing' || this.stopping) return;
+    this.stopping = true;
     const text = new Promise<string>((r) => { this.finalText = r; });
     // The last hand shape needs to be in the picture before recognition stops.
     await sleep(0.2);
     this.connection?.send('slr.stop');
+    const seconds = this.clock() - this.sentenceStart, before = await this.sentBefore, after = await this.connection?.sentFrames();
+    if (!this.is('signing')) return;
+    const notes = this.notes[this.record.stretches.length - 1];
+    if (typeof before === 'number' && typeof after === 'number') notes.sent = (after - before) / seconds;
     this.set({ phase: 'reading' });
     const read = (await Promise.race([text, sleep(9).then(() => '')])).trim();
     this.finalText = null;
     if (!this.is('reading')) return;
-    if (!read) return this.backToReady('nothing_read');
+    notes.read = read;
+    // The avatar's sentence is known, so an empty answer is a result: IRIS 5 missed it.
+    if (!read && !notes.asked) return this.backToReady('nothing_read');
+    if (!read) { this.record.close(this.clock()); this.refresh(); this.set({ phase: 'listening' }); await sleep(SENTENCE_SETTLE + 0.1); if (!this.is('listening')) return; this.backToReady(null); return this.save(); }
     const terms = this.terms.map((t) => t.term), swaps = new Map(this.terms.filter((t) => t.plainer && this.swaps.has(t.term)).map((t) => [t.term, t.plainer]));
     const line = replaceTerms(read, terms, swaps).slice(0, 400);
     try {
       const mp3 = await this.connection!.speech(line);
       if (!this.is('reading')) return;
-      this.practice.set(this.record.stretches.length - 1, line);
+      notes.practice = line;
       this.set({ phase: 'speaking' });
       this.refresh();
       await this.sound!.play(mp3);
@@ -162,7 +178,7 @@ export class Run {
   }
 
   private backToReady(note: string | null) {
-    if (note) this.record.discard();
+    if (note) { this.record.discard(); this.notes.length = this.record.stretches.length; }
     this.lastUse = this.clock();
     if (this.avatar) this.avatar.ready((this.line = (this.line + 1) % AVATAR_LINES.length));
     this.refresh();
@@ -190,6 +206,8 @@ export class Run {
     this.finish(note, null);
   }
 
+  /** Leaves at once and keeps what was found. */
+  leave() { this.finish(null, null); }
   private fail(problem: string) { this.finish(null, problem); }
   private finish(note: string | null, problem: string | null) {
     if (this.stopped) return;
@@ -211,8 +229,8 @@ export class Run {
     if (!this.opened || !S.length) return null;
     return {
       id: this.id, startedAt: this.startedAt.toISOString(), source: this.source, stretchSeconds: isPractice(this.source) ? null : this.stretchSeconds, models: this.opened.models, terms: this.terms.map((t) => t.term),
-      stretches: S.map((s) => ({ from: s.start, to: s.end ?? this.view.now, settled: s.settled, speech: s.speech, dropped: s.dropped, rows: s.rows, practice: this.practice.get(s.index) })),
+      stretches: S.map((s) => ({ from: s.start, to: s.end ?? this.view.now, settled: s.settled, speech: s.speech, dropped: s.dropped, rows: s.rows, ...this.notes[s.index] })),
     };
   }
-  private save() { const r = this.saved(); if (r) saveRecord(r); }
+  private save() { const r = this.saved(); if (r) this.set({ unsaved: !saveRecord(r) }); }
 }

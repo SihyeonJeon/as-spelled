@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/atkinson-hyperlegible-next';
 import './style.css';
@@ -12,39 +12,46 @@ import { Setup } from './ui/Setup.tsx';
 
 type Page = { at: 'setup' } | { at: 'consent'; source: Source; stretch: number } | { at: 'run'; run: Run } | { at: 'record'; record: SavedRecord } | { at: 'example' };
 
-const EXAMPLE = 'It was made with this app on 26 December 2026. In the first sentence the practice voice was set to say “the software” for Kubernetes. In the second it did say Gallaudet, and speech recognition wrote “Geladet”. The app marks both as not heard and shows the words, so you can tell the two cases apart.';
+const EXAMPLE = 'It is an unedited record from this app. The practice voice was set to say “the software” for Kubernetes.';
 
 function App() {
   const [page, setPage] = useState<Page>({ at: 'setup' });
   const [glossary, setGlossary] = useState<Term[]>(loadGlossary);
   const [records, setRecords] = useState(loadRecords);
   useEffect(() => { scrollTo(0, 0); }, [page]);
-  const home = () => { setRecords(loadRecords()); setPage({ at: 'setup' }); };
-  const remove = (id: string) => { deleteRecord(id); home(); };
+  // The browser's Back button returns to the first screen from every other one, and ends a running session.
+  const running = useRef<Run | null>(null);
+  const home = () => { running.current?.leave(); running.current = null; setRecords(loadRecords()); setPage({ at: 'setup' }); };
+  useEffect(() => { history.replaceState(null, ''); addEventListener('popstate', home); return () => removeEventListener('popstate', home); }, []);
+  const open = (p: Page) => { if (history.state !== 'inside') history.pushState('inside', ''); setPage(p); };
+  const back = () => { if (history.state === 'inside') history.back(); else home(); };
+  const remove = (id: string) => { deleteRecord(id); back(); };
+  const avatar = () => { running.current = null; open({ at: 'consent', source: 'avatar', stretch: 90 }); };
 
   if (page.at === 'consent') {
     const agree = () => {
       const terms = [...new Map(glossary.map((g) => ({ term: g.term.trim(), plainer: g.plainer.trim() })).filter((g) => g.term).map((g) => [g.term.toLowerCase(), g])).values()];
       const run = new Run(page.source, page.source === 'avatar' ? AVATAR_TERMS : terms, page.stretch);
+      running.current = run;
       void run.open();
-      setPage({ at: 'run', run });
+      open({ at: 'run', run });
     };
-    return <Consent source={page.source} onAgree={agree} onBack={home} />;
+    return <Consent key={page.source} source={page.source} onAgree={agree} onBack={back} />;
   }
-  if (page.at === 'run') return <Session run={page.run} onBack={home} onDelete={remove} />;
-  if (page.at === 'example') return <RecordPage record={example as SavedRecord} example={EXAMPLE} onBack={home} />;
-  if (page.at === 'record') return <RecordPage record={page.record} onBack={home} onDelete={() => remove(page.record.id)} />;
+  if (page.at === 'run') return <Session run={page.run} onAvatar={avatar} onBack={back} onDelete={remove} />;
+  if (page.at === 'example') return <RecordPage record={example as SavedRecord} example={EXAMPLE} onBack={back} />;
+  if (page.at === 'record') return <RecordPage record={page.record} onBack={back} onDelete={() => remove(page.record.id)} />;
   return (
-    <Setup glossary={glossary} onGlossary={(g) => { setGlossary(g); saveGlossary(g); }} records={records} onExample={() => setPage({ at: 'example' })}
-      onStart={(source, stretch) => setPage({ at: 'consent', source, stretch })} onRecord={(record) => setPage({ at: 'record', record })} />
+    <Setup glossary={glossary} onGlossary={(g) => { setGlossary(g); saveGlossary(g); }} records={records} onExample={() => open({ at: 'example' })}
+      onStart={(source, stretch) => open({ at: 'consent', source, stretch })} onRecord={(record) => open({ at: 'record', record })} />
   );
 }
 
-function Session({ run, onBack, onDelete }: { run: Run; onBack: () => void; onDelete: (id: string) => void }) {
+function Session({ run, onAvatar, onBack, onDelete }: { run: Run; onAvatar: () => void; onBack: () => void; onDelete: (id: string) => void }) {
   const v = useSyncExternalStore(run.subscribe, run.snapshot);
   if (v.phase !== 'ended') return <Live run={run} />;
   const record = run.saved();
-  return <RecordPage record={record} problem={v.problem} note={v.note} onBack={onBack} onDelete={record ? () => onDelete(record.id) : undefined} />;
+  return <RecordPage record={record} problem={v.problem} note={v.note} unsaved={v.unsaved} onAvatar={run.source === 'avatar' ? undefined : onAvatar} onBack={onBack} onDelete={record ? () => onDelete(record.id) : undefined} />;
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

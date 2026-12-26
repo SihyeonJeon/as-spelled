@@ -6,7 +6,7 @@ export type Term = { term: string; plainer: string };
 /** 'practice' and 'avatar' use the practice voice; 'avatar' also replaces the camera with Sign-Speak's signing avatar. */
 export type Source = 'practice' | 'avatar' | 'tab' | 'microphone';
 export const isPractice = (s: Source) => s === 'practice' || s === 'avatar';
-export type SavedStretch = { from: number; to: number; settled: boolean; speech: string; dropped: string[]; rows: Row[]; practice?: string };
+export type SavedStretch = { from: number; to: number; settled: boolean; speech: string; dropped: string[]; rows: Row[]; practice?: string; asked?: string; read?: string; sent?: number };
 export type SavedRecord = { id: string; startedAt: string; source: Source; stretchSeconds: number | null; models: Opened['models']; terms: string[]; stretches: SavedStretch[] };
 
 export const DEFAULT_GLOSSARY: Term[] = [
@@ -19,12 +19,11 @@ export const DEFAULT_GLOSSARY: Term[] = [
 /** What the avatar signs, and the terms to look for in it. */
 export const AVATAR_TERMS: Term[] = [
   { term: 'Kubernetes', plainer: 'the software' },
-  { term: '2014', plainer: 'that year' },
   { term: 'Gallaudet', plainer: 'the university' },
   { term: '2003', plainer: 'that year' },
 ];
 export const AVATAR_LINES = [
-  { file: '/avatar/kubernetes.mp4', text: 'My team uses Kubernetes. We started in 2014, and it works well.' },
+  { file: '/avatar/team.mp4', text: 'My team uses Kubernetes every day, and it works well.' },
   { file: '/avatar/gallaudet.mp4', text: 'I studied at Gallaudet. I graduated in 2003, and now I work there.' },
 ];
 
@@ -39,4 +38,7 @@ export const loadGlossary = () => read<Term[]>('glossary', DEFAULT_GLOSSARY);
 export const saveGlossary = (g: Term[]) => write('glossary', g);
 export const loadRecords = () => read<SavedRecord[]>('records', []);
 export const deleteRecord = (id: string) => write('records', loadRecords().filter((r) => r.id !== id));
-export const saveRecord = (r: SavedRecord) => write('records', [r, ...loadRecords().filter((x) => x.id !== r.id)].slice(0, 50));
+/** How many records are kept; saving one more drops the oldest. */
+export const KEEP = 50;
+/** False when the browser refused to store it. */
+export const saveRecord = (r: SavedRecord): boolean => write('records', [r, ...loadRecords().filter((x) => x.id !== r.id)].slice(0, KEEP));

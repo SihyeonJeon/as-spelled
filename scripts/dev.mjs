@@ -23,5 +23,5 @@ createServer(async (req, res) => {
     const file = await readFile(join(root, 'dist', path)).catch(() => readFile(join(root, 'dist/index.html')));
     res.writeHead(200, { ...headers, 'Content-Type': types[extname(path)] ?? (path.includes('.') ? 'application/octet-stream' : types['.html']) });
     res.end(file);
-  } catch (e) { console.error(e); res.writeHead(500).end(); }
+  } catch (e) { console.error(e instanceof Error ? e.name : "error"); res.writeHead(500).end(); }
 }).listen(port, '127.0.0.1', () => console.log('http://127.0.0.1:' + port));

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { Row } from '../core/record.ts';
-import { sumUp } from '../core/summary.ts';
+import type { Row, StretchRecord } from '../core/record.ts';
+import { sumUpRecord } from '../core/summary.ts';
 import { NOTES } from '../copy.ts';
 import { CameraCheck, type Framing } from '../media.ts';
 import type { Run } from '../run.ts';
 import { AVATAR_LINES, isPractice } from '../store.ts';
-import { Misread, Signed, time, Voice } from './bits.tsx';
+import { type About, rowLook, rowsOf, Signed, time, Voice } from './bits.tsx';
 
 export function Live({ run }: { run: Run }) {
   const v = useSyncExternalStore(run.subscribe, run.snapshot);
@@ -16,7 +16,8 @@ export function Live({ run }: { run: Run }) {
   const main = useRef<HTMLButtonElement>(null);
   const open = v.phase === 'ready' || v.phase === 'signing';
   useEffect(() => { if (v.phase === 'ready') main.current?.focus(); }, [v.phase]);
-  const last = v.stretches.at(-1);
+  const last = v.stretches.at(-1), notes = v.about.at(-1) ?? {}, next = AVATAR_LINES[run.line].text;
+  const rows = rowsOf(last?.rows ?? run.terms.map((t) => blank(t.term)), avatar ? (last ? notes.asked : next) : undefined);
   const flip = (t: string) => { const s = new Set(swaps); if (!s.delete(t)) s.add(t); run.swaps = s; setSwaps(s); };
 
   return (
@@ -38,17 +39,16 @@ export function Live({ run }: { run: Run }) {
         ) : (
           <button ref={main} className="main big" disabled={v.phase !== 'ready'} onClick={() => run.startTalk()}>Start the record</button>
         )}
-        {avatar && <p className="hint">The avatar was asked to sign: “{AVATAR_LINES[run.line].text}” It is a computer figure made by Sign-Speak, not a person, and IRIS 5 may read it differently each time.</p>}
-        {run.source === 'practice' && <p className="hint">Press the button or the space bar, sign one sentence, then press it again. Use one or two of your terms, for example “Gallaudet started it in 2003.” Spell names and field terms with your fingers. IRIS 5 misses some terms, and the results show which ones it found.</p>}
         {v.note && NOTES[v.note] && <p className="note" role="alert">{NOTES[v.note]}</p>}
       </section>
 
       <section className="board" aria-label="Your terms in this stretch">
         <h2>{practice ? 'This sentence' : last ? `Stretch ${last.index + 1}, from ${time(last.start)}` : 'Your terms'}</h2>
-        {marks ? <Terms rows={last?.rows ?? run.terms.map((t) => blank(t.term))} started={!!last} avatar={avatar} said={last && v.practice[last.index]} />
+        {marks ? <Terms rows={rows} avatar={avatar} about={{ ...notes, settled: !!last?.settled }} />
           : <p>Live results are hidden. The record keeps filling in.</p>}
-        {practice && last && v.practice[last.index] && (
-          <dl className="said"><dt>The practice voice said</dt><dd>“{v.practice[last.index]}”</dd><dt>Speech recognition wrote</dt><dd>{last.speech ? `“${last.speech}”` : 'Nothing yet'}</dd></dl>
+        {typeof notes.sent === 'number' && notes.sent < 25 && <p className="hint">Your browser sent only {Math.round(notes.sent)} frames a second during this sentence. IRIS 5 lost terms at rates like that in our tests.</p>}
+        {practice && last && notes.practice && (
+          <dl className="said"><dt>The practice voice said</dt><dd>“{notes.practice}”</dd><dt>Speech recognition wrote</dt><dd>{last.speech ? `“${last.speech}”` : 'Nothing yet'}</dd></dl>
         )}
         {!practice && marks && last && <dl className="said"><dt>Speech recognition is writing</dt><dd>{v.speech ? `“${v.speech}”` : 'No speech recognized yet in this stretch'}</dd></dl>}
         {!practice && marks && v.stretches.length > 1 && <Earlier rows={v.stretches.slice(0, -1)} />}
@@ -63,6 +63,9 @@ export function Live({ run }: { run: Run }) {
         </div>
       </section>
 
+      <section className="aside">
+      {avatar && <p className="hint">The avatar will sign: “{next}” It is a computer figure made by Sign-Speak, not a person. IRIS 5 may read it differently each time.</p>}
+      {run.source === 'practice' && <p className="hint">Press the button or the space bar, sign one sentence, then press it again. Use one or two of your terms, for example “Gallaudet started it in 2003.” Spell names and field terms with your fingers. IRIS 5 misses some terms. That is its miss, not yours.</p>}
       {practice && run.terms.some((t) => t.plainer) && (
         <fieldset className="swaps">
           <legend>Words the practice voice should get wrong</legend>
@@ -71,6 +74,7 @@ export function Live({ run }: { run: Run }) {
           ))}
         </fieldset>
       )}
+      </section>
     </main>
   );
 }
@@ -79,8 +83,8 @@ const blank = (term: string): Row => ({ term, state: 'neither', signed: false, s
 
 function status(phase: string, queue: number | null, practice: boolean, into: number, length: number): string {
   switch (phase) {
-    case 'opening': return 'Connecting to Sign-Speak. This takes about five seconds.';
-    case 'waiting': return `Two sessions can run at the same time and both are in use. ${queue ? `You are number ${queue} in line.` : 'You are in line.'} This page starts by itself when a place is free.`;
+    case 'opening': return 'Connecting to Sign-Speak. This takes a few seconds.';
+    case 'waiting': return `Sign-Speak is holding this session in its waiting room. ${queue ? `You are number ${queue} in line. ` : ''}It starts by itself when a place is free.`;
     case 'ready': return practice ? 'Ready. Nothing is being read yet.' : 'Ready. Check the picture and the sound level, then start when your talk does.';
     case 'signing': return 'Reading the signing.';
     case 'reading': return 'IRIS 5 is finishing the sentence.';
@@ -92,26 +96,19 @@ function status(phase: string, queue: number | null, practice: boolean, into: nu
   }
 }
 
-function Terms({ rows, started, avatar, said }: { rows: Row[]; started: boolean; avatar: boolean; said?: string }) {
+function Terms({ rows, avatar, about }: { rows: Row[]; avatar: boolean; about: About }) {
   return (
     <table className="terms">
       <thead><tr><th scope="col">Term</th><th scope="col">{avatar ? 'In the signing' : 'In your signing'}</th><th scope="col">In the voice</th></tr></thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.term} className={r.state}>
-            <th scope="row">{r.term}</th>
-            {started ? <><td><Signed row={r} /></td><td><Voice row={r} /><Misread row={r} said={said} />{r.closest && <span className="words">Closest spelling heard: “{r.closest}”</span>}</td></> : <><td /><td /></>}
-          </tr>
-        ))}
-      </tbody>
+      <tbody>{rows.map((r) => <tr key={r.term} className={rowLook(r)}><th scope="row">{r.term}</th><td><Signed row={r} about={about} /></td><td><Voice row={r} about={about} /></td></tr>)}</tbody>
     </table>
   );
 }
 
-function Earlier({ rows }: { rows: { index: number; settled: boolean; rows: Row[] }[] }) {
+function Earlier({ rows }: { rows: StretchRecord[] }) {
   return (
     <ul className="earlier">
-      {[...rows].reverse().slice(0, 4).map((s) => <li key={s.index}><strong>Stretch {s.index + 1}.</strong> {s.settled ? sumUp(s.rows) : 'Waiting for the last words.'}</li>)}
+      {[...rows].reverse().slice(0, 4).map((s) => <li key={s.index}><strong>Stretch {s.index + 1}.</strong> {s.settled ? sumUpRecord([s], 'stretch') : 'Waiting for the last words.'}</li>)}
     </ul>
   );
 }
@@ -133,7 +130,7 @@ function Camera({ run, signing, avatar }: { run: Run; signing: boolean; avatar: 
   const { sent } = useSyncExternalStore(run.subscribe, run.snapshot);
   const slow = fps !== null && fps < 25, lagging = !slow && sent !== null && sent < 25;
   const frame = !framing ? null : framing.faces === 0 ? (noFace >= 5 ? 'The size check finds no face. If you face the camera with your head and both hands in the picture, you can go on.' : null)
-    : framing.faces > 1 ? `${framing.faces} people are in the picture. Only one signer can be read; ask others to move out of view.`
+    : framing.faces > 1 ? `${framing.faces} people are in the picture. With two people in the picture, IRIS 5 returned no usable text in our test. Ask others to move out of view.`
     : framing.height < SMALL ? 'You are small in the picture. Move closer until your head and waist fill it.'
     : framing.height > LARGE ? 'You are very close. Move back until both hands stay in the picture.' : 'Good size in the picture.';
   const badFrame = !!frame && !!framing?.faces && !frame.startsWith('Good');
@@ -142,7 +139,7 @@ function Camera({ run, signing, avatar }: { run: Run; signing: boolean; avatar: 
       <div className={`camera ${signing ? 'on' : ''} ${avatar ? 'avatar' : ''}`}><video ref={video} muted playsInline aria-label={avatar ? 'Sign-Speak’s signing avatar' : 'Your camera'} />{!track && <p>{avatar ? 'Loading the avatar.' : 'Waiting for the camera. Your browser may ask you to allow it.'}</p>}</div>
       {track && (
         <ul className="checks">
-          {lagging && <li className="bad">Only {Math.round(sent)} frames a second reach Sign-Speak, and IRIS 5 misses more signs that way. Close other apps and tabs, or move closer to your Wi-Fi.</li>}
+          {lagging && <li className="bad">Your browser is sending only {Math.round(sent)} frames a second. IRIS 5 lost terms at rates like that in our tests. Close other apps and tabs, or move closer to your Wi-Fi.</li>}
           {!avatar && <li className={slow ? 'bad' : ''}>{fps === null ? 'Measuring the camera’s speed' : slow ? `The camera gives ${Math.round(fps)} frames a second. At 15 the text broke in our test; at 30 it held. Add light and close other apps that use video.` : `The camera gives ${Math.round(fps)} frames a second.`}</li>}
           {frame && <li className={badFrame ? 'bad' : ''}>{frame}</li>}
         </ul>

@@ -30,11 +30,14 @@ export async function upstream(method, path, { body, json, auth, type, beta, tim
   return fetch(API + path, { method, headers, body: json ? JSON.stringify(json) : body, signal: AbortSignal.timeout(timeout) });
 }
 
+// The only upstream codes that may be written to the log. Anything else in an answer could repeat what was sent.
+const KNOWN = new Set(['quota_exceeded', 'rate_limited', 'overloaded', 'insufficient_credits', 'account_suspended', 'realtime_disabled', 'invalid_parameter', 'invalid_api_key', 'waiting_timeout']);
 /** The error code of a failed Sign-Speak answer, reduced to what the page has a message for. */
 export async function upstreamCode(response) {
   let code = '';
   try { code = (await response.json()).error?.code ?? ''; } catch { /* not JSON */ }
-  console.error('sign-speak', response.status, code);
+  console.error('sign-speak', response.status, KNOWN.has(code) ? code : 'other');
+  // `quota_exceeded` covers the account's input quota and this key's own credit budget (`param: key_credits`).
   if (response.status === 402 || code === 'quota_exceeded') return 'account_limit';
   if (response.status === 429 || response.status === 503) return 'busy';
   return 'service_error';
@@ -78,12 +81,12 @@ export function addressCount(request, add) {
 }
 
 let cached = { at: 0, value: null };
-/** Sign-recognition minutes and credits this account used in the last 24 hours, and what is left of its 30-day input. */
+/** Sign-recognition minutes and credits this account used in about the last 24 hours (the start is rounded down to the hour), and what is left of its 30-day input. */
 export async function spent() {
   if (Date.now() - cached.at < 5000) return cached.value;
   const from = Math.floor((Date.now() / 1000 - 86400) / 3600) * 3600;
   const r = await upstream('GET', `/usage?start_time=${from}&bucket=hour&group_by=model`);
-  if (!r.ok) throw new Error('usage ' + r.status);
+  if (!r.ok) { console.error('usage', r.status); throw new Error('usage'); }
   const d = await r.json();
   const signing = d.data.filter((x) => x.model?.startsWith('iris') && x.line !== 'sign_activity_detection');
   const q = d.quota?.input_seconds;
@@ -105,6 +108,10 @@ export async function blocked(request) {
 
 export const guarded = (handler) => async (request) => {
   if (!sameSite(request)) return refuse(403, 'wrong_site');
-  try { return await handler(request, JSON.parse((await request.text()) || '{}')); }
-  catch (e) { console.error(e instanceof Error ? e.name + ' ' + e.message : 'error'); return refuse(502, 'service_error'); }
+  let body;
+  try { body = JSON.parse((await request.text()) || '{}'); } catch { return refuse(400, 'bad_request'); }
+  if (!body || typeof body !== 'object') return refuse(400, 'bad_request');
+  // Only the kind of error: its message can repeat what was sent.
+  try { return await handler(request, body); }
+  catch (e) { console.error(e instanceof Error ? e.name : 'error'); return refuse(502, 'service_error'); }
 };
