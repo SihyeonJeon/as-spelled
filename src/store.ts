@@ -20,11 +20,11 @@ export const DEFAULT_GLOSSARY: Term[] = [
 export const AVATAR_TERMS: Term[] = [
   { term: 'Kubernetes', plainer: 'the software' },
   { term: 'Gallaudet', plainer: 'the university' },
-  { term: '2003', plainer: 'that year' },
+  { term: 'chemistry', plainer: 'science' },
 ];
 export const AVATAR_LINES = [
   { file: '/avatar/team.mp4', text: 'My team uses Kubernetes every day, and it works well.' },
-  { file: '/avatar/gallaudet.mp4', text: 'I studied at Gallaudet. I graduated in 2003, and now I work there.' },
+  { file: '/avatar/chemistry.mp4', text: 'I studied history at Gallaudet, and now I teach chemistry there.' },
 ];
 
 function read<T>(key: string, fallback: T): T {

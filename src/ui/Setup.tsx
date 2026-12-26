@@ -7,7 +7,7 @@ import { Asl, Problem, rowLook, Signed, Voice } from './bits.tsx';
 import type { Row } from '../core/record.ts';
 
 const row = (x: Partial<Row>): Row => ({ term: '', state: 'heard', signed: true, signedAs: null, signedInLatest: true, heardAs: null, heardInterimOnly: false, words: null, closest: null, ...x });
-const SAMPLE = [row({ term: 'Kubernetes', state: 'not-heard', words: 'My team uses the software every day, and it works well.' }), row({ term: '2003' })];
+const SAMPLE = [row({ term: 'Kubernetes', state: 'not-heard', words: 'My team uses the software every day, and it works well.' }), row({ term: 'chemistry' })];
 const MOST = 30;
 
 export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExample }: {

@@ -30,7 +30,7 @@ export function signMark(r: Row, s: About): Mark {
   if (r.signed) return r.signedAs ? { icon: 'near', look: 'close', text: `Found as “${r.signedAs}”` } : { icon: 'check', look: 'good', text: 'Found' };
   if (s.asked && s.read !== undefined && isIn(r.term, s.asked)) {
     const got = writtenInstead(r.term, s.asked, s.read);
-    return { icon: 'cross', look: 'close', text: 'Missed by IRIS 5', more: [`The avatar signed “${r.term}”. IRIS 5 wrote ${got ? `“${got}”` : s.read ? `“${s.read}”` : 'nothing'}.`] };
+    return { icon: 'cross', look: 'close', text: 'Missed by IRIS 5', more: [`The avatar signed “${r.term}”. IRIS 5 wrote ${got ? `“${got}”.` : s.read ? `“${s.read}”` : 'nothing.'}`] };
   }
   return s.settled ? { icon: 'dash', look: 'plain', text: 'Not returned by IRIS 5' } : { icon: 'clock', look: 'plain', text: 'Nothing read yet' };
 }
@@ -47,7 +47,7 @@ export function voiceMark(r: Row, s: About): Mark {
     case 'waiting': return { icon: 'clock', look: 'plain', text: 'Waiting for the voice', more };
     case 'heard': return { icon: 'check', look: 'good', text: 'Heard', more };
     case 'heard-near': return { icon: 'near', look: 'close', text: `Heard as “${r.heardAs}”`, more };
-    case 'plainer': return { icon: 'cross', look: r.signed ? 'bad' : 'close', text: `“${r.plainer!.word}” heard instead`, more };
+    case 'plainer': return { icon: 'cross', look: r.signed ? 'bad' : 'close', text: `“${r.plainer!.word}” written, “${r.term}” not`, more };
     case 'not-heard': return { icon: 'cross', look: 'bad', text: 'Not heard', more };
     case 'no-speech': return { icon: 'dash', look: 'close', text: 'No speech recognized', more };
     case 'voice-only': return r.heardAs ? { icon: 'near', look: 'close', text: `Heard as “${r.heardAs}”`, more } : { icon: 'check', look: 'good', text: 'Heard', more };

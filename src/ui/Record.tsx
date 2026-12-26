@@ -39,7 +39,7 @@ export function RecordPage({ record, problem, note, example, unsaved, onAvatar, 
           <li>“In {avatar ? 'the' : 'your'} signing” is what {record.models.signing} returned. “In the voice” is what {record.models.speech} wrote from {SOURCES[record.source]}. Both make mistakes, so read the words heard before you decide what was said.</li>
           <li>“Not heard” means speech recognition did not write the term in that {practice ? 'sentence' : 'stretch'}. On clear recordings of people reading aloud it wrote 59 to 61 of 68 terms correctly, so a term the interpreter did say can show up here.</li>
           <li>“Not returned by IRIS 5” is a gap in the reading. The term may still have been signed. {foundIn(record.models.signing)}</li>
-          {!practice && <li>“Heard instead” means speech recognition wrote the word you listed beside the term, and not the term. The app counts words. It can’t tell why they were chosen.</li>}
+          {!practice && <li>A row that names two words means speech recognition wrote the plainer word you listed and did not write the term. The app counts words. It can’t tell why they were chosen.</li>}
           {!practice && <li>A stretch gives one answer for each term. If a term was voiced once and replaced later in the same stretch, the record says “Heard” and gives both counts when you listed the other word.</li>}
           <li>Terms of five letters or more also match close spellings, and the spelling found is shown. Shorter terms and numbers must match exactly.</li>
         </ul>
