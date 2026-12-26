@@ -132,7 +132,8 @@ function Camera({ run, signing, avatar }: { run: Run; signing: boolean; avatar: 
     return () => { clearInterval(id); c.stop(); };
   }, [track, avatar]);
   const { fps, framing, noFace } = check;
-  const slow = fps !== null && fps < 25;
+  const { sent } = useSyncExternalStore(run.subscribe, run.snapshot);
+  const slow = fps !== null && fps < 25, lagging = !slow && sent !== null && sent < 25;
   const frame = !framing ? null : framing.faces === 0 ? (noFace >= 5 ? 'The size check finds no face. If you face the camera with your head and both hands in the picture, you can go on.' : null)
     : framing.faces > 1 ? `${framing.faces} people are in the picture. Only one signer can be read; ask others to move out of view.`
     : framing.height < SMALL ? 'You are small in the picture. Move closer until your head and waist fill it.'
@@ -141,9 +142,10 @@ function Camera({ run, signing, avatar }: { run: Run; signing: boolean; avatar: 
   return (
     <>
       <div className={`camera ${signing ? 'on' : ''} ${avatar ? 'avatar' : ''}`}><video ref={video} muted playsInline aria-label={avatar ? 'Sign-Speak’s signing avatar' : 'Your camera'} />{!track && <p>{avatar ? 'Loading the avatar.' : 'Waiting for the camera. Your browser may ask you to allow it.'}</p>}</div>
-      {track && !avatar && (
-        <ul className="checks" aria-live="polite">
-          <li className={slow ? 'bad' : ''}>{fps === null ? 'Measuring the camera’s speed' : slow ? `The camera gives ${Math.round(fps)} frames a second. At 15 the text broke in our test; at 30 it held. Add light and close other apps that use video.` : `The camera gives ${Math.round(fps)} frames a second.`}</li>
+      {track && (
+        <ul className="checks">
+          {lagging && <li className="bad">Only {Math.round(sent)} frames a second reach Sign-Speak, and IRIS 5 misses more signs that way. Close other apps and tabs, or move closer to your Wi-Fi.</li>}
+          {!avatar && <li className={slow ? 'bad' : ''}>{fps === null ? 'Measuring the camera’s speed' : slow ? `The camera gives ${Math.round(fps)} frames a second. At 15 the text broke in our test; at 30 it held. Add light and close other apps that use video.` : `The camera gives ${Math.round(fps)} frames a second.`}</li>}
           {frame && <li className={badFrame ? 'bad' : ''}>{frame}</li>}
         </ul>
       )}

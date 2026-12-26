@@ -49,6 +49,13 @@ export class Connection {
     return { sessionSeconds: s.sessionSeconds, models: s.models };
   }
 
+  /** Video frames a second leaving this device now; null before the first measurement. */
+  async sentRate(): Promise<number | null> {
+    let fps: number | null = null;
+    (await this.pc?.getStats().catch(() => null))?.forEach((r) => { if (r.type === 'outbound-rtp' && r.kind === 'video') fps = r.framesPerSecond ?? null; });
+    return fps;
+  }
+
   send(type: string): void { if (this.channel?.readyState === 'open') this.channel.send(JSON.stringify({ type, event_id: crypto.randomUUID() })); }
 
   async speech(text: string): Promise<ArrayBuffer> { return (await post('/api/voice', { call: this.call, text })).arrayBuffer(); }

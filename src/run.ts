@@ -10,13 +10,13 @@ export type Phase =
   | 'signing' | 'reading' | 'speaking' | 'listening' // one practice sentence
   | 'talking' | 'finishing' // a talk
   | 'ended';
-export type View = { phase: Phase; queue: number | null; problem: string | null; note: string | null; stretches: StretchRecord[]; practice: string[]; speech: string; left: number | null; now: number };
+export type View = { phase: Phase; queue: number | null; problem: string | null; note: string | null; stretches: StretchRecord[]; practice: string[]; speech: string; left: number | null; now: number; sent: number | null };
 
 const LONGEST_SENTENCE = 25, IDLE = 150;
 const sleep = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
 
 export class Run {
-  view: View = { phase: 'opening', queue: null, problem: null, note: null, stretches: [], practice: [], speech: '', left: null, now: 0 };
+  view: View = { phase: 'opening', queue: null, problem: null, note: null, stretches: [], practice: [], speech: '', left: null, now: 0, sent: null };
   camera: MediaStreamTrack | null = null;
   sound: Sound | null = null;
   readonly source: Source;
@@ -92,8 +92,18 @@ export class Run {
     this.set({ phase: 'ready', queue: null });
   }
 
+  private rates: number[] = [];
+  /** The middle value of the last five seconds, so one slow second raises no warning. */
+  private async measure() {
+    const r = await this.connection?.sentRate();
+    if (r === null || r === undefined) return;
+    this.rates = [...this.rates, r].slice(-10);
+    if (this.rates.length === 10) this.set({ sent: [...this.rates].sort((a, b) => a - b)[5] });
+  }
+
   private tick = () => {
     const t = this.clock();
+    void this.measure();
     this.record.tick(t);
     this.refresh();
     const left = this.opened ? this.opened.sessionSeconds - t : null;
