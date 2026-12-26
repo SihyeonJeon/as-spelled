@@ -51,7 +51,7 @@ export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExam
           <button type="button" className="main" disabled={!!status?.blocked} onClick={onSample}>See it work without a camera</button>
           <button type="button" className="second" onClick={onExample}>Open the example record</button>
         </div>
-        <p className="hint">{status?.blocked ? 'New sessions can’t start right now. The example record still opens.' : 'Sign-Speak’s avatar, a computer figure, signs a sample talk of under a minute. A computer voice stands in for the interpreter and says “the software” for Kubernetes.'}</p>
+        <p className="hint">{status?.blocked ? 'New sessions can’t start right now. The example record still opens.' : 'Sign-Speak’s avatar, a computer figure, signs a sample talk of under a minute. A computer voice stands in for the interpreter. It says “the software” for Kubernetes and never says Gallaudet.'}</p>
         <p>List your names, field terms and numbers. While you present in ASL, IRIS 5 looks for them in your signing and speech recognition looks for them in the interpreter’s voice. The record lists the terms found in your signing that speech recognition did not find in the voice.</p>
         <p>Deaf professionals have described learning from automatic captions that interpreters had replaced terms they spelled, such as “funding” said for “subvention”.</p>
         <Asl clip="about" />

@@ -12,7 +12,7 @@ import { Setup } from './ui/Setup.tsx';
 
 type Page = { at: 'setup' } | { at: 'consent'; source: Source; stretch: number } | { at: 'run'; run: Run } | { at: 'record'; record: SavedRecord } | { at: 'example' };
 
-const EXAMPLE = 'It is an unedited record of the sample talk behind “See it work without a camera”. The computer voice was made to say “the software” for Kubernetes.';
+const EXAMPLE = 'It is an unedited record of the sample talk behind “See it work without a camera”. The computer voice was made to replace two terms. For Kubernetes it said “the software”, which is listed as its other word. For Gallaudet it said “university” and then “there”, which are not listed. It did say chemistry.';
 
 function App() {
   const [page, setPage] = useState<Page>({ at: 'setup' });

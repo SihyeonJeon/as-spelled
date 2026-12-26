@@ -17,15 +17,16 @@ export const DEFAULT_GLOSSARY: Term[] = [
   { term: 'subvention', plainer: 'funding' },
 ];
 
-/** The sample talk: what the avatar signs and what the computer voice says in place of an interpreter. Both were made once with Sign-Speak's API. */
+/** The sample talk: what the avatar signs and what the computer voice says in place of an interpreter. Both were made once with Sign-Speak's API.
+ * The voice replaces Kubernetes with the plainer word listed for it, and Gallaudet with words nobody listed. */
 export const SAMPLE_TERMS: Term[] = [{ term: 'Kubernetes', plainer: 'the software' }, { term: 'Gallaudet', plainer: '' }, { term: 'chemistry', plainer: '' }];
 const same = (file: string, signed: string) => ({ file, signed, voiced: signed });
 export const SAMPLE_TALK = [
   same('hello', 'Hello, everyone. Today I will talk about my work.'),
   { file: 'team', signed: 'My team uses Kubernetes every day, and it works well.', voiced: 'My team uses the software every day, and it works well.' },
-  same('chemistry', 'I studied history at Gallaudet, and now I teach chemistry there.'),
+  { file: 'chemistry', signed: 'I studied history at Gallaudet, and now I teach chemistry there.', voiced: 'I studied history at university, and now I teach chemistry there.' },
   { file: 'data', signed: 'We moved our chemistry data to Kubernetes last year.', voiced: 'We moved our chemistry data to the software last year.' },
-  same('students', 'Students at Gallaudet can use it now.'),
+  { file: 'students', signed: 'Students at Gallaudet can use it now.', voiced: 'Students there can use it now.' },
 ];
 
 function read<T>(key: string, fallback: T): T {
