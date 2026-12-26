@@ -4,10 +4,9 @@ import { canShareTab } from '../media.ts';
 import { NAME } from '../name.ts';
 import { DEFAULT_GLOSSARY, isPractice, KEEP, type SavedRecord, type Source, type Term } from '../store.ts';
 import { Asl, Problem, rowLook, Signed, Voice } from './bits.tsx';
-import type { Row } from '../core/record.ts';
+import example from '../example.json';
 
-const row = (x: Partial<Row>): Row => ({ term: '', state: 'heard', signed: true, signedAs: null, signedInLatest: true, heardAs: null, heardInterimOnly: false, words: null, closest: null, ...x });
-const SAMPLE = [row({ term: 'Kubernetes', state: 'not-heard', words: 'My team uses the software every day, and it works well.' }), row({ term: 'chemistry' })];
+const SAMPLE = (example as SavedRecord).stretches[0].rows;
 const MOST = 30;
 
 export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExample, onSample }: {
@@ -57,7 +56,7 @@ export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExam
         <p>Deaf professionals have described learning from automatic captions that interpreters had replaced terms they spelled, such as “funding” said for “subvention”.</p>
         <Asl clip="about" />
         <table className="sample">
-          <caption>An example, signed by Sign-Speak’s avatar</caption>
+          <caption>From the example record: signed by Sign-Speak’s avatar, voiced by a computer voice</caption>
           <thead><tr><th scope="col">Term</th><th scope="col">In the signing</th><th scope="col">In the voice</th></tr></thead>
           <tbody>{SAMPLE.map((r) => <tr key={r.term} className={rowLook(r)}><th scope="row">{r.term}</th><td><Signed row={r} about={{ settled: true }} /></td><td><Voice row={r} about={{ settled: true }} />{r.words && <span className="words">Words heard: “{r.words}”</span>}</td></tr>)}</tbody>
         </table>

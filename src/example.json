@@ -1,1 +1,69 @@
-{"id":"fc8ed767-9a53-4191-90db-bda904e249f1","startedAt":"2026-12-26T10:37:17.335Z","source":"avatar","stretchSeconds":null,"models":{"signing":"iris.5.gaze","interim":"iris.5.glance","speech":"asr.1"},"terms":["Kubernetes","Gallaudet","chemistry"],"stretches":[{"from":0.10180000000004652,"to":12.975199999999953,"settled":true,"speech":"My team uses the software every day, and it works well.","dropped":[],"rows":[{"term":"Kubernetes","state":"not-heard","signed":true,"signedAs":null,"signedInLatest":true,"heardAs":null,"heardInterimOnly":false,"words":"My team uses the software every day, and it works well.","closest":null},{"term":"Gallaudet","state":"neither","signed":false,"signedAs":null,"signedInLatest":false,"heardAs":null,"heardInterimOnly":false,"words":null,"closest":null},{"term":"chemistry","state":"neither","signed":false,"signedAs":null,"signedInLatest":false,"heardAs":null,"heardInterimOnly":false,"words":null,"closest":null}],"asked":"My team uses Kubernetes every day, and it works well.","sent":29.990707104841935,"read":"My team uses Kubernetes every day, and it works well.","practice":"My team uses the software every day, and it works well."},{"from":17.1685,"to":31.54509999999986,"settled":true,"speech":"I studied history at Yalidat, and now I teach chemistry there.","dropped":[],"rows":[{"term":"Kubernetes","state":"neither","signed":false,"signedAs":null,"signedInLatest":false,"heardAs":null,"heardInterimOnly":false,"words":null,"closest":null},{"term":"Gallaudet","state":"not-heard","signed":true,"signedAs":null,"signedInLatest":true,"heardAs":null,"heardInterimOnly":false,"words":"I studied history at Yalidat, and now I teach chemistry there.","closest":null},{"term":"chemistry","state":"heard","signed":true,"signedAs":null,"signedInLatest":true,"heardAs":null,"heardInterimOnly":false,"words":null,"closest":null}],"asked":"I studied history at Gallaudet, and now I teach chemistry there.","sent":29.99557112372727,"read":"I studied history at Gallaudet, and now I teach chemistry there.","practice":"I studied history at Gallaudet, and now I teach chemistry there."}]}
+{
+  "id": "07ecc8fa-b144-498c-abee-12f2c3d2bda4",
+  "startedAt": "2026-12-26T14:16:39.253Z",
+  "source": "sample",
+  "stretchSeconds": 90,
+  "models": {
+    "signing": "iris.5.glance",
+    "interim": "iris.5.glimpse",
+    "speech": "asr.1"
+  },
+  "terms": [
+    "Kubernetes",
+    "Gallaudet",
+    "chemistry"
+  ],
+  "stretches": [
+    {
+      "from": 1.5039000000059604,
+      "to": 44.619100000008935,
+      "settled": true,
+      "speech": "Hello everyone, today I will talk about my work. My team uses the software every day, and it works well. I studied history at Gallaudet, and now I teach chemistry there. We moved our chemistry data to the software last year. Students at Gallaudet can use it now.",
+      "dropped": [],
+      "rows": [
+        {
+          "term": "Kubernetes",
+          "state": "plainer",
+          "signed": true,
+          "signedAs": null,
+          "signedInLatest": true,
+          "heardAs": null,
+          "heardInterimOnly": false,
+          "words": "My team uses the software every day, and it works well.",
+          "closest": null,
+          "plainer": {
+            "word": "the software",
+            "count": 2,
+            "term": 0
+          }
+        },
+        {
+          "term": "Gallaudet",
+          "state": "heard",
+          "signed": true,
+          "signedAs": null,
+          "signedInLatest": true,
+          "heardAs": null,
+          "heardInterimOnly": false,
+          "words": null,
+          "closest": null
+        },
+        {
+          "term": "chemistry",
+          "state": "heard",
+          "signed": true,
+          "signedAs": null,
+          "signedInLatest": true,
+          "heardAs": null,
+          "heardInterimOnly": false,
+          "words": null,
+          "closest": null
+        }
+      ],
+      "asked": "Hello, everyone. Today I will talk about my work. My team uses Kubernetes every day, and it works well. I studied history at Gallaudet, and now I teach chemistry there. We moved our chemistry data to Kubernetes last year. Students at Gallaudet can use it now.",
+      "practice": "Hello, everyone. Today I will talk about my work. My team uses the software every day, and it works well. I studied history at Gallaudet, and now I teach chemistry there. We moved our chemistry data to the software last year. Students at Gallaudet can use it now.",
+      "read": "Hello everyone, I'm going to talk about my job. My team uses Kubernetes every day, and it works well. I'm studying history at Gallaudet, and now I'm teaching chemistry. We moved our chemistry data to Kubernetes last year. Students at Gallaudet can use it now.",
+      "sent": 29.088681297288066
+    }
+  ]
+}

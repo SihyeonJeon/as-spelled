@@ -12,7 +12,7 @@ import { Setup } from './ui/Setup.tsx';
 
 type Page = { at: 'setup' } | { at: 'consent'; source: Source; stretch: number } | { at: 'run'; run: Run } | { at: 'record'; record: SavedRecord } | { at: 'example' };
 
-const EXAMPLE = 'It is an unedited record from this app. The practice voice was set to say “the software” for Kubernetes. It did say Gallaudet, and speech recognition wrote something else.';
+const EXAMPLE = 'It is an unedited record of the sample talk behind “See it work without a camera”. The computer voice was made to say “the software” for Kubernetes.';
 
 function App() {
   const [page, setPage] = useState<Page>({ at: 'setup' });

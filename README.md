@@ -10,7 +10,17 @@ The interpreter stays. The app doesn't speak for you in a talk and doesn't rate 
 
 Choose **Practice alone, with my camera**. Sign one sentence with one or two of your terms. A computer voice says what IRIS 5 read and swaps the terms you picked for plainer words. Its sound goes through the same speech recognition as an interpreter's would. You don't need to speak or hear.
 
-Without a camera, choose **See it work without a camera**. Sign-Speak's avatar, a computer figure, signs two sentences in place of you and goes through the same session. The app knows what the avatar was asked to sign, so a term IRIS 5 misses is named as its miss, with what it wrote instead. **Open the example record** shows one such run, saved unedited from revision `668129c`, and starts no session.
+Without a camera, press **See it work without a camera**, then **I agree, start**. This runs the talk mode on a sample talk of under a minute, and it starts and ends by itself. Sign-Speak's avatar, a computer figure, signs five sentences in place of a presenter. A computer voice stands in for the interpreter, starts each sentence 0.8 seconds after its signing ends, and says "the software" both times the avatar signs Kubernetes. One real-time session reads both sides, and you end on the record.
+
+| The avatar signs | The computer voice says |
+| --- | --- |
+| Hello, everyone. Today I will talk about my work. | the same words |
+| My team uses Kubernetes every day, and it works well. | My team uses the software every day, and it works well. |
+| I studied history at Gallaudet, and now I teach chemistry there. | the same words |
+| We moved our chemistry data to Kubernetes last year. | We moved our chemistry data to the software last year. |
+| Students at Gallaudet can use it now. | the same words |
+
+The signing clips (`slg.3.md`) and the voice (`tts.1`, `default-female`) were made once and are files in `public/avatar`; IRIS 5 and `asr.1` read them live in every run. The app knows what the avatar was asked to sign, so a term IRIS 5 misses is named as its miss. **Open the example record** shows one such run, saved unedited from revision `65e2ac2`, and starts no session.
 
 ## How it uses the Sign-Speak API
 
@@ -58,6 +68,6 @@ Tested in Chrome 159 on Linux.
 
 ## Third-party parts
 
-The clips in `public/avatar` and `public/asl` were made with Sign-Speak's avatar through its API. No person appears in them. The English each ASL clip was made from is in `src/ui/bits.tsx`.
+The clips in `public/avatar` and `public/asl` were made with Sign-Speak's avatar, and the voice files with its text to speech, through its API. No person appears in them. The English each ASL clip was made from is in `src/ui/bits.tsx`.
 
 React (MIT). MediaPipe Tasks Vision (Apache-2.0, the `license` field of its `@mediapipe/tasks-vision` package) runs in the browser to check your size in the picture. The face model it loads is BlazeFace short-range from Google's MediaPipe model store, and [Google's model card for it](https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf) links the Apache License 2.0. The licence text is in `public/vendor`. Atkinson Hyperlegible Next (SIL Open Font License 1.1, licence in `public/vendor`).

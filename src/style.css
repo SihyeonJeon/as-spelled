@@ -116,8 +116,9 @@ summary:hover { background: #d9dee3; }
   main { padding: 20px 16px 56px; }
   h1 { font-size: 30px; line-height: 34px; }
   .lead { font-size: 21px; line-height: 28px; }
-  .setup, .live { display: block; }
-  .setup header, .board { margin-bottom: 28px; }
+  .live { display: block; }
+  .setup { display: flex; flex-direction: column; } .setup header { display: contents; } .setup form { margin: 12px 0 28px; } .setup .asl, .setup .sample { order: 1; } .setup .saved { order: 2; margin-top: 28px; }
+  .board { margin-bottom: 28px; }
   .names { grid-template-columns: 1fr 1fr; } .term { grid-template-columns: 1fr 1fr; } .term button { grid-column: 1 / -1; justify-self: start; margin-bottom: 8px; }
   .asl { max-width: none; display: grid; grid-template-columns: 170px 1fr; gap: 14px; } .asl figcaption { margin: 0; } .asl summary { padding: 6px 10px; min-height: 0; }
   .sample { margin-top: 0; } .sample th, .sample td { padding: 6px 8px 6px 0; } .sample th:first-child { padding-left: 8px; }
