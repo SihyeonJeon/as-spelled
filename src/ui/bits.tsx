@@ -71,7 +71,6 @@ export const Problem = ({ title, text, children }: { title: string; text: string
 /** Clips made once with Sign-Speak's avatar; `text` is the English each was made from. */
 const ASL = {
   about: { title: 'What this app is for, in ASL', text: 'You sign. An interpreter speaks for you. Did people hear your exact words? This app checks the names and special words you spell, and shows you which words the voice missed.' },
-  consent: { title: 'Before you start, in ASL', text: 'Your video goes to a company named Sign-Speak. The company can keep your video and use it to train its AI. Your results stay in your browser, and you can delete them. Do not use this app for health, emergencies, loans, or police. Do you agree? Press the blue button.' },
   record: { title: 'How to read a record, in ASL', text: 'Here are your words. The app looked for each word in the signing, and in the interpreter’s voice. The app can make mistakes. Read the English sentence next to the word before you decide.' },
 };
 export const Asl = ({ clip }: { clip: keyof typeof ASL }) => (

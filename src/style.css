@@ -75,8 +75,8 @@ tr > :last-child { border-radius: 0 6px 6px 0; }
 .icon { flex: none; width: 20px; height: 20px; margin-top: 3px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .words { display: block; margin-top: 4px; }
 
-.consent { max-width: 1000px; }
-@media (min-width: 821px) { .consent { display: grid; grid-template-columns: 1fr 320px; gap: 0 40px; } .consent h1 { grid-column: 1 / -1; } .consent .asl { grid-column: 2; grid-row: 2 / span 3; } .consent > :not(h1, .asl) { grid-column: 1; }
+.consent { max-width: 760px; }
+@media (min-width: 821px) {
   .how { display: grid; grid-template-columns: 1fr 320px; gap: 0 40px; } .how h2 { grid-column: 1 / -1; } .how .asl { grid-column: 2; grid-row: 2; } .how ul { grid-column: 1; grid-row: 2; } }
 .consent li { margin-bottom: 14px; }
 .problem { background: #fbe9e6; border-radius: 6px; padding: 18px 20px; margin-bottom: 28px; }
