@@ -1,0 +1,68 @@
+// One Sign-Speak real-time session over WebRTC. The server mints and opens the call; this page only holds sealed tickets.
+export type ServerEvent = { type: string; [k: string]: any };
+export type Opened = { sessionSeconds: number; models: { signing: string; interim: string; speech: string } };
+export class ApiProblem extends Error { code: string; constructor(code: string) { super(code); this.code = code; } }
+
+async function post(path: string, body: unknown): Promise<Response> {
+  let r: Response;
+  try { r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+  catch { throw new ApiProblem('offline'); }
+  if (!r.ok) throw new ApiProblem((await r.json().catch(() => ({}))).error ?? 'service_error');
+  return r;
+}
+
+export class Connection {
+  private pc: RTCPeerConnection | null = null;
+  private channel: RTCDataChannel | null = null;
+  private call: string | null = null;
+  private closed = false;
+  private onEvent: (e: ServerEvent) => void;
+  private onLost: () => void;
+
+  constructor(onEvent: (e: ServerEvent) => void, onLost: () => void) {
+    this.onEvent = onEvent; this.onLost = onLost;
+    addEventListener('pagehide', this.leave);
+  }
+
+  async open(mode: 'sentence' | 'timed', audio: MediaStreamTrack, video: MediaStreamTrack): Promise<Opened> {
+    const s = await (await post('/api/session', { mode })).json();
+    // Relay only: with many candidate addresses the service refuses the call.
+    const pc = (this.pc = new RTCPeerConnection({ iceServers: s.iceServers, iceTransportPolicy: 'relay' }));
+    const channel = (this.channel = pc.createDataChannel('sign-speak-events'));
+    channel.onmessage = (e) => { if (!this.closed) this.onEvent(JSON.parse(e.data)); };
+    channel.onclose = () => this.lost();
+    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') this.lost(); };
+    pc.addTrack(audio, new MediaStream([audio])); // the service reads the first section as audio, the second as video
+    const sender = pc.addTrack(video, new MediaStream([video]));
+    // One relay address is enough to connect; a short wait lets a second one join the offer.
+    const gathered = new Promise<void>((done) => { pc.onicecandidate = (e) => { if (e.candidate?.candidate) setTimeout(done, 250); }; setTimeout(done, 6000); });
+    await pc.setLocalDescription(await pc.createOffer());
+    await gathered;
+    if (this.closed) throw new ApiProblem('left');
+    const a = await (await post('/api/call', { ticket: s.ticket, sdp: pc.localDescription!.sdp })).json();
+    this.call = a.call;
+    if (this.closed) { this.leave(); throw new ApiProblem('left'); }
+    await pc.setRemoteDescription({ type: 'answer', sdp: a.sdp });
+    const p = sender.getParameters();
+    p.degradationPreference = 'maintain-framerate';
+    await sender.setParameters(p).catch(() => {});
+    return { sessionSeconds: s.sessionSeconds, models: s.models };
+  }
+
+  send(type: string): void { if (this.channel?.readyState === 'open') this.channel.send(JSON.stringify({ type, event_id: crypto.randomUUID() })); }
+
+  async speech(text: string): Promise<ArrayBuffer> { return (await post('/api/voice', { call: this.call, text })).arrayBuffer(); }
+
+  private lost() { if (!this.closed) { this.close(); this.onLost(); } }
+
+  /** Frees the session's place at once; a closed tab would otherwise keep it for about half a minute. */
+  private leave = () => { if (this.call) { navigator.sendBeacon('/api/hangup', JSON.stringify({ call: this.call })); this.call = null; } };
+
+  close(): void {
+    if (this.closed) return;
+    this.closed = true;
+    removeEventListener('pagehide', this.leave);
+    this.leave();
+    this.pc?.close();
+  }
+}
