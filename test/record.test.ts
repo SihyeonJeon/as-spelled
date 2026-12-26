@@ -41,6 +41,11 @@ test('a term in running speech text counts when the finished text drops it', () 
   assert.equal(s.rows[0].state, 'heard'); assert.equal(s.rows[0].heardInterimOnly, true);
   assert.deepEqual(s.dropped, ['coined in 1977 by him']);
 });
+test('a clause that only changed its punctuation is not reported as dropped', () => {
+  const r = talk(['2014']);
+  asr(r, 'a', 9, 13, 'the software; we started in 2014, and it'); asr(r, 'a', 9, 13, 'the software.'); asr(r, 'b', 13, 16, 'We started in 2014, and it works.', true);
+  assert.deepEqual(r.record(50)[0].dropped, []);
+});
 test('a word voiced just over the boundary answers the sign before it, once', () => {
   const r = talk(['GPU']);
   slr(r, 58, 'use the GPU'); asr(r, 'a', 60, 62, 'use the GPU', true); r.tick(121);

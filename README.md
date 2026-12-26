@@ -8,7 +8,9 @@ The interpreter stays. The app doesn't speak for you in a talk and doesn't rate 
 
 ## Try it alone
 
-Choose **A practice voice**. Sign one sentence with one or two of your terms. A computer voice says what IRIS 5 read and swaps the terms you ticked for plainer words. Its sound goes through the same speech recognition as an interpreter's would. You don't need to speak or hear.
+Choose **Practice alone, with my camera**. Sign one sentence with one or two of your terms. A computer voice says what IRIS 5 read and swaps the terms you picked for plainer words. Its sound goes through the same speech recognition as an interpreter's would. You don't need to speak or hear.
+
+Without a camera, choose **See it work without a camera**. Sign-Speak's avatar, a computer figure, signs two sentences in place of you and goes through the same session. **Open an example record** shows a saved record of one such run and starts no session. The four avatar terms were each found in five of five deployed runs on 26 December 2026.
 
 ## How it uses the Sign-Speak API
 
@@ -28,6 +30,7 @@ Choose **A practice voice**. Sign one sentence with one or two of your terms. A 
 - A term voiced once and replaced later in the same stretch reads "Heard".
 - Speech recognition doesn't tell speakers apart.
 - "Not found" in the signing means IRIS 5 didn't return the term. You may have signed it.
+- "Not heard" means speech recognition didn't write the term. In the example record the practice voice says Gallaudet and the text reads "Geladet".
 
 ## Privacy
 
@@ -47,5 +50,7 @@ npm test
 Limits come from the environment: `APP_OPEN` (`no` turns new sessions off), `SESSION_SECONDS` (360, at most 720), `SESSIONS_PER_VISITOR_PER_DAY` (12), `SESSIONS_PER_ADDRESS_PER_DAY` (40), `DAILY_SIGN_MINUTES` (40) and `DAILY_CREDITS` (45). The daily values count everything the Sign-Speak account used in the last 24 hours.
 
 ## Third-party parts
+
+The two clips in `public/avatar` were made with Sign-Speak's avatar through its API. No person appears in them.
 
 React (MIT), MediaPipe Tasks Vision and its BlazeFace model (Apache 2.0, runs in the browser to check your size in the picture), Atkinson Hyperlegible Next (SIL Open Font License 1.1, licence in `public/vendor`).

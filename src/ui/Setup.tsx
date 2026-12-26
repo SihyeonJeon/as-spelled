@@ -7,11 +7,11 @@ import { Problem, Voice } from './bits.tsx';
 import type { Row } from '../core/record.ts';
 
 const row = (x: Partial<Row>): Row => ({ term: '', state: 'heard', signed: true, signedAs: null, signedInLatest: true, heardAs: null, heardInterimOnly: false, words: null, closest: null, ...x });
-const SAMPLE = [row({ term: 'subvention', state: 'not-heard', words: 'The funding was approved in 2003.' }), row({ term: '2003' })];
+const SAMPLE = [row({ term: 'Kubernetes', state: 'not-heard', words: 'My team uses the software. We started in 2014, and it works well.' }), row({ term: '2014' })];
 
 export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExample }: {
   glossary: Term[]; onGlossary: (g: Term[]) => void; records: SavedRecord[];
-  onStart: (s: Source, stretch: number) => void; onRecord: (r: SavedRecord) => void; onExample: (() => void) | null;
+  onStart: (s: Source, stretch: number) => void; onRecord: (r: SavedRecord) => void; onExample: () => void;
 }) {
   const [source, setSource] = useState<Source>('practice');
   const [stretch, setStretch] = useState(90);
@@ -31,6 +31,7 @@ export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExam
           <thead><tr><th scope="col">You signed</th><th scope="col">In the voice</th></tr></thead>
           <tbody>{SAMPLE.map((r) => <tr key={r.term} className={r.state}><th scope="row">{r.term}</th><td><Voice row={r} />{r.words && <span className="words">Words heard: “{r.words}”</span>}</td></tr>)}</tbody>
         </table>
+        <div className="actions"><button type="button" className="second" onClick={onExample}>Open an example record</button></div>
       </header>
 
       <form onSubmit={(e) => { e.preventDefault(); if (named.length || source === 'avatar') onStart(source, stretch); }}>
@@ -46,6 +47,7 @@ export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExam
               </div>
             ))}
           </div>
+          <p className="hint">IRIS 5 doesn’t read every term, and the sample terms may be missed too. In recorded talks it returned 67 of 92.</p>
           <div className="actions">
             <button type="button" className="second" disabled={glossary.length >= 30} onClick={() => onGlossary([...glossary, { term: '', plainer: '' }])}>Add a term</button>
             {JSON.stringify(glossary) !== JSON.stringify(DEFAULT_GLOSSARY) && <button type="button" className="quiet" onClick={() => onGlossary(DEFAULT_GLOSSARY)}>Use the sample terms</button>}
@@ -69,7 +71,6 @@ export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExam
         {status?.blocked && PROBLEMS[status.blocked] && <Problem {...PROBLEMS[status.blocked]} />}
         <div className="actions">
           <button type="submit" className="main" disabled={(!named.length && source !== 'avatar') || !!status?.blocked}>Continue</button>
-          {onExample && <button type="button" className="second" onClick={onExample}>Open an example record</button>}
         </div>
         {!named.length && source !== 'avatar' && <p className="hint">Add at least one term to continue.</p>}
         {status && <p className="hint">Free to use. One session lasts up to {Math.round(status.sessionSeconds / 60)} minutes.</p>}

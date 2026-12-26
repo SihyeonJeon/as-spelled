@@ -25,16 +25,16 @@ export function RecordPage({ record, problem, note, example, onBack, onDelete }:
       <h1>{example ? 'Example record' : `Record of ${date}`}</h1>
       {avatar && <p>The signer in this record is Sign-Speak’s avatar, a computer figure and not a person. The voice is the practice voice.</p>}
       {example && <p>{example}</p>}
-      <p className="lead">{!found ? 'None of your terms were found in the signing.' : marked.length ? `Signed and not heard: ${[...new Set(marked)].join(', ')}.` : 'Every term found in your signing was heard in the voice.'}</p>
+      <p className="lead">{!found ? 'None of your terms were found in the signing.' : marked.length ? `Signed and not heard: ${[...new Set(marked)].join(', ')}.` : 'Every term found in the signing was heard in the voice.'}</p>
 
-      {record.stretches.map((s, i) => <Stretch key={i} s={s} n={i + 1} practice={practice} />)}
+      {record.stretches.map((s, i) => <Stretch key={i} s={s} n={i + 1} practice={practice} avatar={avatar} />)}
 
       <section className="how">
         <h2>How to read this record</h2>
         <ul>
-          <li>“In your signing” is what {record.models.signing} returned. “In the voice” is what {record.models.speech} wrote from {SOURCES[record.source]}. Both make mistakes, so read the words heard before you decide what was said.</li>
+          <li>“In {avatar ? 'the' : 'your'} signing” is what {record.models.signing} returned. “In the voice” is what {record.models.speech} wrote from {SOURCES[record.source]}. Both make mistakes, so read the words heard before you decide what was said.</li>
           <li>“Not heard” means speech recognition did not write the term in that stretch. On clear recordings of people reading aloud it wrote 59 to 61 of 68 terms correctly, so a term the interpreter did say can show up here.</li>
-          <li>“Not found” in your signing means IRIS 5 did not return the term. You may still have signed it. In recorded talks it returned 67 of 92 terms, and 14 of 22 names of people.</li>
+          <li>“Not found” means IRIS 5 did not return the term. It may still have been signed. In recorded talks it returned 67 of 92 terms, and 14 of 22 names of people.</li>
           {!practice && <li>A stretch gives one answer for each term. If a term was voiced once and replaced later in the same stretch, the record says “Heard”.</li>}
           <li>Terms of five letters or more also match close spellings, and the spelling found is shown. Shorter terms and numbers must match exactly.</li>
         </ul>
@@ -51,7 +51,7 @@ export function RecordPage({ record, problem, note, example, onBack, onDelete }:
   );
 }
 
-function Stretch({ s, n, practice }: { s: SavedStretch; n: number; practice: boolean }) {
+function Stretch({ s, n, practice, avatar }: { s: SavedStretch; n: number; practice: boolean; avatar: boolean }) {
   const rows = s.rows.filter((r) => r.state !== 'neither').sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state));
   const none = s.rows.filter((r) => r.state === 'neither').map((r) => r.term);
   return (
@@ -59,7 +59,7 @@ function Stretch({ s, n, practice }: { s: SavedStretch; n: number; practice: boo
       <h2>{practice ? `Sentence ${n}` : `Stretch ${n}, ${time(s.from)} to ${time(s.to)}`}</h2>
       {rows.length > 0 && (
         <table className="terms">
-          <thead><tr><th scope="col">Term</th><th scope="col">In your signing</th><th scope="col">In the voice</th></tr></thead>
+          <thead><tr><th scope="col">Term</th><th scope="col">{avatar ? 'In the signing' : 'In your signing'}</th><th scope="col">In the voice</th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.term} className={r.state}>
               <th scope="row">{r.term}</th>

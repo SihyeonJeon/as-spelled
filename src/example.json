@@ -1,0 +1,127 @@
+{
+ "id": "example",
+ "startedAt": "2026-12-26T09:35:09.505Z",
+ "source": "avatar",
+ "stretchSeconds": null,
+ "models": {
+  "signing": "iris.5.gaze",
+  "interim": "iris.5.glance",
+  "speech": "asr.1"
+ },
+ "terms": [
+  "Kubernetes",
+  "2014",
+  "Gallaudet",
+  "2003"
+ ],
+ "stretches": [
+  {
+   "from": 0.0,
+   "to": 16.9,
+   "settled": true,
+   "speech": "My team uses the software. We started in 2014, and it works well.",
+   "dropped": [],
+   "rows": [
+    {
+     "term": "Kubernetes",
+     "state": "not-heard",
+     "signed": true,
+     "signedAs": null,
+     "signedInLatest": true,
+     "heardAs": null,
+     "heardInterimOnly": false,
+     "words": "My team uses the software. We started in 2014, and it works well.",
+     "closest": null
+    },
+    {
+     "term": "2014",
+     "state": "heard",
+     "signed": true,
+     "signedAs": null,
+     "signedInLatest": true,
+     "heardAs": null,
+     "heardInterimOnly": false,
+     "words": null,
+     "closest": null
+    },
+    {
+     "term": "Gallaudet",
+     "state": "neither",
+     "signed": false,
+     "signedAs": null,
+     "signedInLatest": false,
+     "heardAs": null,
+     "heardInterimOnly": false,
+     "words": null,
+     "closest": null
+    },
+    {
+     "term": "2003",
+     "state": "neither",
+     "signed": false,
+     "signedAs": null,
+     "signedInLatest": false,
+     "heardAs": null,
+     "heardInterimOnly": false,
+     "words": null,
+     "closest": null
+    }
+   ],
+   "practice": "My team uses the software. We started in 2014, and it works well."
+  },
+  {
+   "from": 21.3,
+   "to": 37.8,
+   "settled": true,
+   "speech": "I studied at Geladet and graduated in 2003. And now I work there.",
+   "dropped": [],
+   "rows": [
+    {
+     "term": "Kubernetes",
+     "state": "neither",
+     "signed": false,
+     "signedAs": null,
+     "signedInLatest": false,
+     "heardAs": null,
+     "heardInterimOnly": false,
+     "words": null,
+     "closest": null
+    },
+    {
+     "term": "2014",
+     "state": "neither",
+     "signed": false,
+     "signedAs": null,
+     "signedInLatest": false,
+     "heardAs": null,
+     "heardInterimOnly": false,
+     "words": null,
+     "closest": null
+    },
+    {
+     "term": "Gallaudet",
+     "state": "not-heard",
+     "signed": true,
+     "signedAs": null,
+     "signedInLatest": true,
+     "heardAs": null,
+     "heardInterimOnly": false,
+     "words": "I studied at Geladet and graduated in 2003. And now I work there.",
+     "closest": "Geladet"
+    },
+    {
+     "term": "2003",
+     "state": "heard",
+     "signed": true,
+     "signedAs": null,
+     "signedInLatest": true,
+     "heardAs": null,
+     "heardInterimOnly": false,
+     "words": null,
+     "closest": null
+    }
+   ],
+   "practice": "I studied at Gallaudet and graduated in 2003, and now I work there."
+  }
+ ]
+}

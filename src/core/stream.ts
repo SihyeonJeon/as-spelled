@@ -93,7 +93,7 @@ export class Stream {
 
   /** Clauses seen while speech was being written that no finished text contains. */
   droppedClauses(): Dropped[] {
-    const P = this.pager(), norm = (w: string[]) => ' ' + w.map((x) => bare(x).toLowerCase()).join(' ') + ' ';
+    const P = this.pager(), norm = (w: string[]) => ' ' + w.map((x) => x.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').toLowerCase()).join(' ') + ' ';
     const kept = norm([...this.items.values()].flatMap((v) => v.map((x) => x.w)));
     return this.dropped.filter((d) => !kept.includes(norm(d.words.map((x) => x.w)))).map((d) => ({ text: d.text, time: P(d.words.at(-1)!.at) }));
   }
