@@ -20,7 +20,7 @@ Without a camera, press **See it work without a camera**, then **I agree, start*
 | We moved our chemistry data to Kubernetes last year. | We moved our chemistry data to the software last year. |
 | Students at Gallaudet can use it now. | Students there can use it now. |
 
-The signing clips (`slg.3.md`) and the voice (`tts.1`, `default-female`) were made once and are files in `public/avatar`; IRIS 5 and `asr.1` read them live in every run. The app knows what the avatar was asked to sign, so a term IRIS 5 misses is named as its miss. **Open the example record** shows one such run, saved unedited from revision `65e2ac2`, and starts no session.
+The signing clips (`slg.3.md`) and the voice (`tts.1`, `default-female`) were made once and are files in `public/avatar`; IRIS 5 and `asr.1` read them live in every run. The app knows what the avatar was asked to sign, so a term IRIS 5 misses is named as its miss. **Open the example record** shows one such run, saved unedited from revision `1f0dc83`, and starts no session.
 
 ## How it uses the Sign-Speak API
 

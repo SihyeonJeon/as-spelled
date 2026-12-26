@@ -1,6 +1,6 @@
 {
-  "id": "07ecc8fa-b144-498c-abee-12f2c3d2bda4",
-  "startedAt": "2026-12-26T14:16:39.253Z",
+  "id": "8803367d-e03f-470f-9155-693a034bbdc8",
+  "startedAt": "2026-12-26T16:21:58.507Z",
   "source": "sample",
   "stretchSeconds": 90,
   "models": {
@@ -15,10 +15,10 @@
   ],
   "stretches": [
     {
-      "from": 1.5039000000059604,
-      "to": 44.619100000008935,
+      "from": 1.5042000000029807,
+      "to": 44.82840000000596,
       "settled": true,
-      "speech": "Hello everyone, today I will talk about my work. My team uses the software every day, and it works well. I studied history at Gallaudet, and now I teach chemistry there. We moved our chemistry data to the software last year. Students at Gallaudet can use it now.",
+      "speech": "Hello everyone, today I will talk about my work. My team uses the software every day, and it works well. I studied history at university, and now I teach chemistry there. We moved our chemistry data to the software last year. Students there can use it now.",
       "dropped": [],
       "rows": [
         {
@@ -39,13 +39,13 @@
         },
         {
           "term": "Gallaudet",
-          "state": "heard",
+          "state": "not-heard",
           "signed": true,
           "signedAs": null,
           "signedInLatest": true,
           "heardAs": null,
           "heardInterimOnly": false,
-          "words": null,
+          "words": "I studied history at university, and now I teach chemistry there. … Students there can use it now.",
           "closest": null
         },
         {
@@ -61,9 +61,9 @@
         }
       ],
       "asked": "Hello, everyone. Today I will talk about my work. My team uses Kubernetes every day, and it works well. I studied history at Gallaudet, and now I teach chemistry there. We moved our chemistry data to Kubernetes last year. Students at Gallaudet can use it now.",
-      "practice": "Hello, everyone. Today I will talk about my work. My team uses the software every day, and it works well. I studied history at Gallaudet, and now I teach chemistry there. We moved our chemistry data to the software last year. Students at Gallaudet can use it now.",
-      "read": "Hello everyone, I'm going to talk about my job. My team uses Kubernetes every day, and it works well. I'm studying history at Gallaudet, and now I'm teaching chemistry. We moved our chemistry data to Kubernetes last year. Students at Gallaudet can use it now.",
-      "sent": 29.088681297288066
+      "practice": "Hello, everyone. Today I will talk about my work. My team uses the software every day, and it works well. I studied history at university, and now I teach chemistry there. We moved our chemistry data to the software last year. Students there can use it now.",
+      "read": "Hello everyone, Today I'm going to talk about my job. My team uses Kubernetes every day, and it works well. I'm studying history at Gallaudet, and now I teach chemistry there. We moved our Chemistry data to Kubernetes last year. For example, students at Gallaudet can use it now.",
+      "sent": 29.959785839507727
     }
   ]
 }
