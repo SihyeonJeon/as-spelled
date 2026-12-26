@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MARGIN, SETTLE, TermRecord, type State } from '../src/core/record.ts';
+import { MARGIN, SETTLE, TermRecord, type State, quote } from '../src/core/record.ts';
 
 // Page second = signing second = speech second; text arrives after each recognizer's usual delay.
 const slr = (r: TermRecord, end: number, text: string, o: { item?: string; start?: number; done?: boolean } = {}) =>
@@ -76,4 +76,10 @@ test('practice sentences keep to themselves', () => {
   assert.deepEqual(states(r, 40), [['heard', 'not-heard'], ['not-heard', 'neither']]);
   r.open(41); slr(r, 43, 'in 2003', { item: 'z', start: 0, done: true }); r.discard();
   assert.equal(r.record(50).length, 2);
+});
+
+test('words from separate moments are not quoted as one sentence', () => {
+  const words = 'now I teach chemistry there. We moved our data'.split(' ').map((w, time) => ({ w, time }));
+  assert.equal(quote(words, (w) => w.time < 4 || w.time > 7), 'now I teach chemistry … data');
+  assert.equal(quote(words, (w) => w.time > 1 && w.time < 4), 'teach chemistry');
 });

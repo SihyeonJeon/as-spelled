@@ -45,6 +45,13 @@ const SIGN_DELAY = 0.8, VOICE_DELAY = 0.65;
 export const MARGIN = 12, SETTLE = 15, SENTENCE_SETTLE = 4;
 /** The words spoken within a few seconds of a moment. */
 const around = (words: Word[], t: number) => words.filter((w) => w.time >= t - 4 && w.time <= t + 4).map((w) => w.w).join(' ');
+/** The words that pass `keep`, with an ellipsis where others were spoken between them, so separate moments never read as one sentence. */
+export function quote(words: { w: string; time: number }[], keep: (w: { w: string; time: number }) => boolean): string {
+  const out: string[] = [];
+  let last = -1;
+  words.forEach((w, i) => { if (!keep(w)) return; if (last >= 0 && i > last + 1) out.push('…'); out.push(w.w); last = i; });
+  return out.join(' ');
+}
 const tidy = (s: string) => s.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
 
 export class TermRecord {
@@ -166,8 +173,9 @@ export class TermRecord {
         } else if (here.length) {
           if (!settled) row.state = 'waiting';
           else {
-            const near = this.o.mode === 'sentence' ? mine : words.filter((w) => here.some((s) => w.time >= this.when(s) - 4 && w.time <= this.when(s) + 7));
-            row.words = near.map((w) => w.w).join(' ') || null;
+            const around = (w: { time: number }) => here.some((s) => w.time >= this.when(s) - 4 && w.time <= this.when(s) + 7);
+            const near = this.o.mode === 'sentence' ? mine : words.filter(around);
+            row.words = (this.o.mode === 'sentence' ? mine.map((w) => w.w).join(' ') : quote(words, around)) || null;
             row.closest = closest(term, [...mine.map((w) => w.w), ...lost.flatMap((d) => d.text.split(' '))]);
             row.state = mine.length || near.length ? 'not-heard' : 'no-speech';
           }

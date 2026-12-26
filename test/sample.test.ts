@@ -7,15 +7,16 @@ import { SAMPLE_TALK, SAMPLE_TERMS } from '../src/store.ts';
 
 const count = (term: string, text: string) => find(term, text.split(' ')).length;
 
-test('the sample talk signs the replaced term twice or more, and its voice never says it', () => {
-  const [swapped, ...others] = SAMPLE_TERMS;
-  assert.ok(SAMPLE_TALK.filter((l) => count(swapped.term, l.signed)).length >= 2);
-  for (const l of SAMPLE_TALK) {
-    assert.equal(count(swapped.term, l.voiced), 0);
-    assert.equal(count(swapped.plainer, l.voiced), count(swapped.term, l.signed));
-    for (const o of others) assert.equal(count(o.term, l.voiced), count(o.term, l.signed));
-  }
-  for (const o of others) assert.ok(SAMPLE_TALK.some((l) => count(o.term, l.signed)));
+test('the voice of the sample talk replaces a term with its listed word, leaves one out, and says one', () => {
+  const total = (term: string, side: 'signed' | 'voiced') => SAMPLE_TALK.reduce((n, l) => n + count(term, l[side]), 0);
+  const [listed, unlisted, said] = SAMPLE_TERMS;
+  assert.equal(total(listed.term, 'signed'), 2);
+  assert.equal(total(listed.term, 'voiced'), 0);
+  for (const l of SAMPLE_TALK) assert.equal(count(listed.plainer, l.voiced), count(listed.term, l.signed));
+  assert.equal(unlisted.plainer, '');
+  assert.equal(total(unlisted.term, 'signed'), 2);
+  assert.equal(total(unlisted.term, 'voiced'), 0);
+  for (const l of SAMPLE_TALK) assert.equal(count(said.term, l.voiced), count(said.term, l.signed));
 });
 
 test('each sentence of the sample talk has its clip and its voice', () => {
@@ -27,4 +28,5 @@ test('the example is a record of the current sample talk', () => {
   assert.deepEqual(example.terms, SAMPLE_TERMS.map((t) => t.term));
   assert.equal(example.stretches[0].asked, SAMPLE_TALK.map((l) => l.signed).join(' '));
   assert.equal(example.stretches[0].practice, SAMPLE_TALK.map((l) => l.voiced).join(' '));
+  assert.deepEqual(example.stretches[0].rows.map((r) => [r.term, r.signed, r.state]), [['Kubernetes', true, 'plainer'], ['Gallaudet', true, 'not-heard'], ['chemistry', true, 'heard']]);
 });

@@ -10,15 +10,15 @@ The interpreter stays. The app doesn't speak for you in a talk and doesn't rate 
 
 Choose **Practice alone, with my camera**. Sign one sentence with one or two of your terms. A computer voice says what IRIS 5 read and swaps the terms you picked for plainer words. Its sound goes through the same speech recognition as an interpreter's would. You don't need to speak or hear.
 
-Without a camera, press **See it work without a camera**, then **I agree, start**. This runs the talk mode on a sample talk of under a minute, and it starts and ends by itself. Sign-Speak's avatar, a computer figure, signs five sentences in place of a presenter. A computer voice stands in for the interpreter, starts each sentence 0.8 seconds after its signing ends, and says "the software" both times the avatar signs Kubernetes. One real-time session reads both sides, and you end on the record.
+Without a camera, press **See it work without a camera**, then **I agree, start**. This runs the talk mode on a sample talk of under a minute, and it starts and ends by itself. Sign-Speak's avatar, a computer figure, signs five sentences in place of a presenter. A computer voice stands in for the interpreter, starts each sentence 0.8 seconds after its signing ends, and replaces two of the three listed terms. For Kubernetes it says "the software", which is listed as its other word, so the record counts both. For Gallaudet it says words nobody listed, so the record says "Not heard" and shows the words heard around then. It does say chemistry. One real-time session reads both sides, and you end on the record.
 
 | The avatar signs | The computer voice says |
 | --- | --- |
 | Hello, everyone. Today I will talk about my work. | the same words |
 | My team uses Kubernetes every day, and it works well. | My team uses the software every day, and it works well. |
-| I studied history at Gallaudet, and now I teach chemistry there. | the same words |
+| I studied history at Gallaudet, and now I teach chemistry there. | I studied history at university, and now I teach chemistry there. |
 | We moved our chemistry data to Kubernetes last year. | We moved our chemistry data to the software last year. |
-| Students at Gallaudet can use it now. | the same words |
+| Students at Gallaudet can use it now. | Students there can use it now. |
 
 The signing clips (`slg.3.md`) and the voice (`tts.1`, `default-female`) were made once and are files in `public/avatar`; IRIS 5 and `asr.1` read them live in every run. The app knows what the avatar was asked to sign, so a term IRIS 5 misses is named as its miss. **Open the example record** shows one such run, saved unedited from revision `65e2ac2`, and starts no session.
 
