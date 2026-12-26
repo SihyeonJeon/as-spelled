@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Row, State } from '../core/record.ts';
+import { find } from '../core/text.ts';
 
 const PATHS: Record<string, string> = {
   check: 'm4 10.5 4 4 8-9',
@@ -27,6 +28,11 @@ export function voiceText(r: Row): string {
 export const signText = (r: Row) => (!r.signed ? 'Not found' : r.signedAs ? `Found as “${r.signedAs}”` : 'Found');
 export const Voice = ({ row }: { row: Row }) => <span className={`state ${row.state}`}><Icon name={ICONS[row.state]} />{voiceText(row)}</span>;
 export const Signed = ({ row }: { row: Row }) => <span className={`state ${row.signed ? 'found' : 'neither'}`}><Icon name={row.signed ? 'check' : 'dash'} />{signText(row)}</span>;
+
+/** In practice the app knows what its own voice said, so it can tell a swapped term from one speech recognition got wrong. */
+export const Misread = ({ row, said }: { row: Row; said?: string }) =>
+  (row.state === 'not-heard' || row.state === 'no-speech') && said && find(row.term, said.split(' ')).some((h) => h.kind === 'exact')
+    ? <span className="words">The practice voice did say it. Speech recognition got it wrong.</span> : null;
 
 export const time = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 export const Problem = ({ title, text, children }: { title: string; text: string; children?: ReactNode }) => (

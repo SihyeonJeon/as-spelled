@@ -3,7 +3,7 @@ import { PROBLEMS, NOTES } from '../copy.ts';
 import { NAME } from '../name.ts';
 import { isPractice, type SavedRecord, type SavedStretch } from '../store.ts';
 import type { Row } from '../core/record.ts';
-import { Problem, Signed, signText, time, Voice, voiceText } from './bits.tsx';
+import { Misread, Problem, Signed, signText, time, Voice, voiceText } from './bits.tsx';
 
 const SOURCES = { practice: 'the practice voice', avatar: 'the practice voice', tab: 'the sound of a shared tab', microphone: 'a microphone' };
 const missing = (r: Row) => r.state === 'not-heard' || r.state === 'no-speech';
@@ -65,9 +65,11 @@ function Stretch({ s, n, practice, avatar }: { s: SavedStretch; n: number; pract
               <th scope="row">{r.term}</th>
               <td><Signed row={r} /></td>
               <td><Voice row={r} />
+                <Misread row={r} said={s.practice} />
                 {r.heardInterimOnly && <span className="words">Seen while speech was being written, and missing from the finished text.</span>}
                 {r.closest && <span className="words">Closest spelling heard: “{r.closest}”</span>}
                 {missing(r) && r.words && <span className="words">Words heard around then: “{r.words}”</span>}
+                {r.state === 'not-heard' && !r.words && <span className="words">No words were heard around then.</span>}
               </td>
             </tr>
           ))}</tbody>

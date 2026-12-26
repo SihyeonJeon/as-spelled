@@ -4,7 +4,7 @@ import { NOTES } from '../copy.ts';
 import { CameraCheck, type Framing } from '../media.ts';
 import type { Run } from '../run.ts';
 import { AVATAR_LINES, isPractice } from '../store.ts';
-import { Signed, time, Voice } from './bits.tsx';
+import { Misread, Signed, time, Voice } from './bits.tsx';
 
 export function Live({ run }: { run: Run }) {
   const v = useSyncExternalStore(run.subscribe, run.snapshot);
@@ -44,7 +44,7 @@ export function Live({ run }: { run: Run }) {
 
       <section className="board" aria-label="Your terms in this stretch">
         <h2>{practice ? 'This sentence' : last ? `Stretch ${last.index + 1}, from ${time(last.start)}` : 'Your terms'}</h2>
-        {marks ? <Terms rows={last?.rows ?? run.terms.map((t) => blank(t.term))} started={!!last} avatar={avatar} />
+        {marks ? <Terms rows={last?.rows ?? run.terms.map((t) => blank(t.term))} started={!!last} avatar={avatar} said={last && v.practice[last.index]} />
           : <p>Live results are hidden. The record keeps filling in.</p>}
         {practice && last && v.practice[last.index] && (
           <dl className="said"><dt>The practice voice said</dt><dd>“{v.practice[last.index]}”</dd><dt>Speech recognition wrote</dt><dd>{last.speech ? `“${last.speech}”` : 'Nothing yet'}</dd></dl>
@@ -91,7 +91,7 @@ function status(phase: string, queue: number | null, practice: boolean, into: nu
   }
 }
 
-function Terms({ rows, started, avatar }: { rows: Row[]; started: boolean; avatar: boolean }) {
+function Terms({ rows, started, avatar, said }: { rows: Row[]; started: boolean; avatar: boolean; said?: string }) {
   return (
     <table className="terms">
       <thead><tr><th scope="col">Term</th><th scope="col">{avatar ? 'In the signing' : 'In your signing'}</th><th scope="col">In the voice</th></tr></thead>
@@ -99,7 +99,7 @@ function Terms({ rows, started, avatar }: { rows: Row[]; started: boolean; avata
         {rows.map((r) => (
           <tr key={r.term} className={r.state}>
             <th scope="row">{r.term}</th>
-            {started ? <><td><Signed row={r} /></td><td><Voice row={r} />{r.closest && <span className="words">Closest spelling heard: “{r.closest}”</span>}</td></> : <><td /><td /></>}
+            {started ? <><td><Signed row={r} /></td><td><Voice row={r} /><Misread row={r} said={said} />{r.closest && <span className="words">Closest spelling heard: “{r.closest}”</span>}</td></> : <><td /><td /></>}
           </tr>
         ))}
       </tbody>
