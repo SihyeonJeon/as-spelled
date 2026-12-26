@@ -4,7 +4,7 @@ import '@fontsource-variable/atkinson-hyperlegible-next';
 import './style.css';
 import example from './example.json';
 import { Run } from './run.ts';
-import { AVATAR_TERMS, deleteRecord, loadGlossary, loadRecords, saveGlossary, type SavedRecord, type Source, type Term } from './store.ts';
+import { deleteRecord, loadGlossary, loadRecords, SAMPLE_TERMS, saveGlossary, type SavedRecord, type Source, type Term } from './store.ts';
 import { Consent } from './ui/Consent.tsx';
 import { Live } from './ui/Live.tsx';
 import { RecordPage } from './ui/Record.tsx';
@@ -26,32 +26,32 @@ function App() {
   const open = (p: Page) => { if (history.state !== 'inside') history.pushState('inside', ''); setPage(p); };
   const back = () => { if (history.state === 'inside') history.back(); else home(); };
   const remove = (id: string) => { deleteRecord(id); back(); };
-  const avatar = () => { running.current = null; open({ at: 'consent', source: 'avatar', stretch: 90 }); };
+  const sample = () => { running.current = null; open({ at: 'consent', source: 'sample', stretch: 90 }); };
 
   if (page.at === 'consent') {
     const agree = () => {
       const terms = [...new Map(glossary.map((g) => ({ term: g.term.trim(), plainer: g.plainer.trim() })).filter((g) => g.term).map((g) => [g.term.toLowerCase(), g])).values()];
-      const run = new Run(page.source, page.source === 'avatar' ? AVATAR_TERMS : terms, page.stretch);
+      const run = new Run(page.source, page.source === 'sample' ? SAMPLE_TERMS : terms, page.stretch);
       running.current = run;
       void run.open();
       open({ at: 'run', run });
     };
     return <Consent key={page.source} source={page.source} onAgree={agree} onBack={back} />;
   }
-  if (page.at === 'run') return <Session run={page.run} onAvatar={avatar} onBack={back} onDelete={remove} />;
+  if (page.at === 'run') return <Session run={page.run} onSample={sample} onBack={back} onDelete={remove} />;
   if (page.at === 'example') return <RecordPage record={example as SavedRecord} example={EXAMPLE} onBack={back} />;
   if (page.at === 'record') return <RecordPage record={page.record} onBack={back} onDelete={() => remove(page.record.id)} />;
   return (
-    <Setup glossary={glossary} onGlossary={(g) => { setGlossary(g); saveGlossary(g); }} records={records} onExample={() => open({ at: 'example' })}
+    <Setup glossary={glossary} onGlossary={(g) => { setGlossary(g); saveGlossary(g); }} records={records} onExample={() => open({ at: 'example' })} onSample={sample}
       onStart={(source, stretch) => open({ at: 'consent', source, stretch })} onRecord={(record) => open({ at: 'record', record })} />
   );
 }
 
-function Session({ run, onAvatar, onBack, onDelete }: { run: Run; onAvatar: () => void; onBack: () => void; onDelete: (id: string) => void }) {
+function Session({ run, onSample, onBack, onDelete }: { run: Run; onSample: () => void; onBack: () => void; onDelete: (id: string) => void }) {
   const v = useSyncExternalStore(run.subscribe, run.snapshot);
   if (v.phase !== 'ended') return <Live run={run} />;
   const record = run.saved();
-  return <RecordPage record={record} problem={v.problem} note={v.note} unsaved={v.unsaved} onAvatar={run.source === 'avatar' ? undefined : onAvatar} onBack={onBack} onDelete={record ? () => onDelete(record.id) : undefined} />;
+  return <RecordPage record={record} problem={v.problem} note={v.note} unsaved={v.unsaved} onSample={run.source === 'sample' ? undefined : onSample} onBack={onBack} onDelete={record ? () => onDelete(record.id) : undefined} />;
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

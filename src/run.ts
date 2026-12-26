@@ -2,8 +2,8 @@
 import { ApiProblem, Connection, type Opened, type ServerEvent } from './connection.ts';
 import { SENTENCE_SETTLE, SETTLE, TermRecord, type StretchRecord } from './core/record.ts';
 import { replaceTerms } from './core/text.ts';
-import { Avatar, MediaProblem, openCamera, openMicrophone, openTab, Sound } from './media.ts';
-import { AVATAR_LINES, isPractice, saveRecord, type SavedRecord, type Source, type Term } from './store.ts';
+import { Avatar, loadVoices, MediaProblem, openCamera, openMicrophone, openTab, Sound } from './media.ts';
+import { isPractice, SAMPLE_TALK, saveRecord, type SavedRecord, type Source, type Term } from './store.ts';
 
 export type Phase =
   | 'opening' | 'waiting' | 'ready'
@@ -12,13 +12,14 @@ export type Phase =
   | 'ended';
 /** What the app knows about a practice sentence besides its rows; `sent` is the frames a second the browser sent during it. */
 export type SentenceNotes = { practice?: string; asked?: string; read?: string; sent?: number };
-export type View = { phase: Phase; queue: number | null; problem: string | null; note: string | null; stretches: StretchRecord[]; about: SentenceNotes[]; unsaved: boolean; speech: string; left: number | null; now: number; sent: number | null };
+/** `signing` and `voicing` are the sample talk's newest sentence on each side, -1 before the first. */
+export type View = { phase: Phase; queue: number | null; problem: string | null; note: string | null; stretches: StretchRecord[]; about: SentenceNotes[]; unsaved: boolean; speech: string; signing: number; voicing: number; left: number | null; now: number; sent: number | null };
 
 const LONGEST_SENTENCE = 25, IDLE = 150;
 const sleep = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
 
 export class Run {
-  view: View = { phase: 'opening', queue: null, problem: null, note: null, stretches: [], about: [], unsaved: false, speech: '', left: null, now: 0, sent: null };
+  view: View = { phase: 'opening', queue: null, problem: null, note: null, stretches: [], about: [], unsaved: false, speech: '', signing: -1, voicing: -1, left: null, now: 0, sent: null };
   camera: MediaStreamTrack | null = null;
   sound: Sound | null = null;
   readonly source: Source;
@@ -26,9 +27,10 @@ export class Run {
   readonly stretchSeconds: number;
   /** Terms the practice voice replaces with their plainer word. */
   swaps: Set<string>;
-  /** Which of the avatar's sentences comes next. */
-  line = 0;
   private avatar: Avatar | null = null;
+  private voices: ArrayBuffer[] = [];
+  /** The text IRIS 5 returned, by its item; kept only for the sample talk, where the signed sentences are known. */
+  private signText = new Map<string, string>();
   private record: TermRecord;
   private connection: Connection | null = null;
   private opened: Opened | null = null;
@@ -64,7 +66,10 @@ export class Run {
       const heard = this.source === 'tab' ? await openTab() : this.source === 'microphone' ? await openMicrophone() : null;
       this.sound = new Sound(heard);
       if (this.stopped) return this.release();
-      if (this.source === 'avatar') this.avatar = await Avatar.load(AVATAR_LINES.map((l) => l.file));
+      if (this.source === 'sample') {
+        this.sound.aloud = true;
+        [this.avatar, this.voices] = await Promise.all([Avatar.load(SAMPLE_TALK.map((l) => `/avatar/${l.file}.mp4`)), loadVoices(SAMPLE_TALK.map((l) => `/avatar/${l.file}.mp3`))]);
+      }
       this.camera = this.avatar?.track ?? (await openCamera());
       if (this.stopped) return this.release();
       this.camera.onended = () => this.fail('camera_lost');
@@ -84,6 +89,7 @@ export class Run {
     else if (e.type === 'error') { if (e.error?.fatal ?? e.fatal) this.fail(['quota_exceeded', 'insufficient_credits', 'account_suspended'].includes(e.error?.code) ? 'account_limit' : e.error?.code === 'waiting_timeout' ? 'waiting_timeout' : 'service_error'); }
     else if (e.type.includes('.transcript.') && this.origin) {
       this.record.feed(this.clock(), e as any);
+      if (this.avatar && e.type.startsWith('slr.')) { this.signText.set(e.item_id, e.segments?.length ? e.segments.map((s: { text: string }) => s.text).join(' ') : e.text ?? ''); this.sampleNotes(); }
       if (e.type === 'slr.transcript.done') { this.finalText?.(e.text ?? ''); this.finalText = null; }
       this.refresh();
     }
@@ -94,6 +100,7 @@ export class Run {
     this.startedAt = new Date();
     this.timer = window.setInterval(this.tick, 500);
     this.set({ phase: 'ready', queue: null });
+    if (this.source === 'sample') void this.playSample();
   }
 
   private rates: number[] = [];
@@ -131,12 +138,11 @@ export class Run {
     this.stopping = false;
     this.sentenceStart = this.clock();
     this.record.open(this.sentenceStart);
-    this.notes[this.record.stretches.length - 1] = this.avatar ? { asked: AVATAR_LINES[this.line].text } : {};
+    this.notes[this.record.stretches.length - 1] = {};
     this.sentBefore = this.connection!.sentFrames();
     this.connection!.send('slr.start');
     this.set({ phase: 'signing', note: null });
     this.refresh();
-    if (this.avatar) void sleep(0.4).then(() => this.avatar?.sign()).then(() => this.stopSigning());
   }
 
   async stopSigning() {
@@ -155,9 +161,7 @@ export class Run {
     this.finalText = null;
     if (!this.is('reading')) return;
     notes.read = read;
-    // The avatar's sentence is known, so an empty answer is a result: IRIS 5 missed it.
-    if (!read && !notes.asked) return this.backToReady('nothing_read');
-    if (!read) { this.record.close(this.clock()); this.refresh(); this.set({ phase: 'listening' }); await sleep(SENTENCE_SETTLE + 0.1); if (!this.is('listening')) return; this.backToReady(null); return this.save(); }
+    if (!read) return this.backToReady('nothing_read');
     const terms = this.terms.map((t) => t.term), swaps = new Map(this.terms.filter((t) => t.plainer && this.swaps.has(t.term)).map((t) => [t.term, t.plainer]));
     const line = replaceTerms(read, terms, swaps).slice(0, 400);
     try {
@@ -180,7 +184,6 @@ export class Run {
   private backToReady(note: string | null) {
     if (note) { this.record.discard(); this.notes.length = this.record.stretches.length; }
     this.lastUse = this.clock();
-    if (this.avatar) this.avatar.ready((this.line = (this.line + 1) % AVATAR_LINES.length));
     this.refresh();
     this.set({ phase: 'ready', note });
   }
@@ -193,6 +196,36 @@ export class Run {
     this.set({ phase: 'talking' });
   }
   nextStretch() { if (this.view.phase === 'talking') { this.record.cut(this.clock()); this.refresh(); } }
+
+  /** The sample talk: each sentence is signed, then voiced 0.8 s later, the median delay in this project's test on six public talks. */
+  private async playSample() {
+    await sleep(1.5);
+    this.startTalk();
+    this.sentBefore = this.connection!.sentFrames();
+    const began = this.clock();
+    await sleep(0.5);
+    for (const i of SAMPLE_TALK.keys()) {
+      if (!this.is('talking')) return;
+      this.avatar!.ready(i);
+      this.set({ signing: i });
+      await this.avatar!.sign();
+      await sleep(0.8 - Sound.LEAD);
+      if (!this.is('talking')) return;
+      this.set({ voicing: i });
+      this.sampleNotes();
+      try { await this.sound!.play(this.voices[i]); } catch { return this.fail('avatar_missing'); }
+      await sleep(0.8);
+    }
+    const before = await this.sentBefore, after = await this.connection?.sentFrames();
+    if (!this.is('talking')) return;
+    if (typeof before === 'number' && typeof after === 'number') this.notes[0].sent = (after - before) / (this.clock() - began);
+    await sleep(1);
+    if (this.is('talking')) void this.end();
+  }
+  private sampleNotes() {
+    const upTo = (n: number, k: 'signed' | 'voiced') => SAMPLE_TALK.slice(0, n + 1).map((l) => l[k]).join(' ');
+    this.notes[0] = { ...this.notes[0], asked: upTo(this.view.signing, 'signed'), practice: upTo(this.view.voicing, 'voiced'), read: [...this.signText.values()].filter(Boolean).join(' ') };
+  }
 
   /** Ends the session. A talk keeps listening briefly so the last words reach the record. */
   async end(note: string | null = null) {

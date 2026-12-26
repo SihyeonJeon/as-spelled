@@ -108,6 +108,9 @@ summary { cursor: pointer; min-height: 44px; padding: 8px 14px; border-radius: 6
 summary:hover { background: #d9dee3; }
 .how li { margin-bottom: 8px; max-width: 72ch; }
 
+@media (min-width: 821px) { .sample-talk { grid-template-columns: 1fr 1fr; grid-template-areas: 'stage control' 'stage board' 'aside board'; grid-template-rows: auto auto 1fr; } .sample-talk .board { margin-top: 0; } .sample-talk .status { min-height: 0; } .sample-talk .terms th:nth-child(2) { width: 30%; } .sample-talk .terms th:nth-child(3) { width: 44%; } }
+.who { margin-bottom: 8px; }
+
 @media (max-width: 820px) {
   body { font-size: 17px; }
   main { padding: 20px 16px 56px; }

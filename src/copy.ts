@@ -9,7 +9,7 @@ export const PROBLEMS: Record<string, { title: string; text: string }> = {
   camera_busy: { title: 'The camera could not be started', text: 'Another app may be using it. Close other apps that use the camera, then start again.' },
   camera_missing: { title: 'No camera found', text: 'Connect a camera, then start again.' },
   camera_lost: { title: 'The camera stopped', text: 'The browser reports that the camera was turned off or unplugged.' },
-  avatar_missing: { title: 'The avatar could not be loaded', text: 'Check your internet connection, then start again.' },
+  avatar_missing: { title: 'The sample talk could not be loaded', text: 'Check your internet connection, then start again.' },
   microphone_denied: { title: 'The microphone is blocked', text: 'Allow the microphone for this site in your browser’s address bar, or go back and choose to practice alone, which needs none.' },
   microphone_missing: { title: 'No microphone found', text: 'Connect a microphone, or go back and choose to practice alone, which needs none.' },
   tab_denied: { title: 'No tab was shared', text: 'Start again, pick the tab with your video call, and turn on “Also share tab audio”.' },

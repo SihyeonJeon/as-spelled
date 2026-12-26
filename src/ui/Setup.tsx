@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { foundIn, PROBLEMS } from '../copy.ts';
 import { canShareTab } from '../media.ts';
 import { NAME } from '../name.ts';
-import { AVATAR_TERMS, DEFAULT_GLOSSARY, isPractice, KEEP, type SavedRecord, type Source, type Term } from '../store.ts';
+import { DEFAULT_GLOSSARY, isPractice, KEEP, type SavedRecord, type Source, type Term } from '../store.ts';
 import { Asl, Problem, rowLook, Signed, Voice } from './bits.tsx';
 import type { Row } from '../core/record.ts';
 
@@ -10,15 +10,15 @@ const row = (x: Partial<Row>): Row => ({ term: '', state: 'heard', signed: true,
 const SAMPLE = [row({ term: 'Kubernetes', state: 'not-heard', words: 'My team uses the software every day, and it works well.' }), row({ term: 'chemistry' })];
 const MOST = 30;
 
-export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExample }: {
+export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExample, onSample }: {
   glossary: Term[]; onGlossary: (g: Term[]) => void; records: SavedRecord[];
-  onStart: (s: Source, stretch: number) => void; onRecord: (r: SavedRecord) => void; onExample: () => void;
+  onStart: (s: Source, stretch: number) => void; onRecord: (r: SavedRecord) => void; onExample: () => void; onSample: () => void;
 }) {
   const [source, setSource] = useState<Source>('practice');
   const [stretch, setStretch] = useState(90);
   const [status, setStatus] = useState<{ blocked: string | null; sessionSeconds: number } | null>(null);
   useEffect(() => { fetch('/api/limits').then((r) => (r.ok ? r.json() : null)).then(setStatus, () => {}); }, []);
-  const named = glossary.filter((g) => g.term.trim()), avatar = source === 'avatar', practice = isPractice(source);
+  const named = glossary.filter((g) => g.term.trim()), practice = isPractice(source);
   // A plainer word that came with a sample term goes when that term is changed, so it never ends up beside someone else's word.
   const edit = (i: number, v: Partial<Term>) => onGlossary(glossary.map((g, k) => {
     if (k !== i) return g;
@@ -39,7 +39,7 @@ export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExam
 
   const start = (
     <div className="actions">
-      <button type="submit" className="main" disabled={(!named.length && !avatar) || !!status?.blocked}>Continue</button>
+      <button type="submit" className="main" disabled={!named.length || !!status?.blocked}>Continue</button>
     </div>
   );
 
@@ -48,6 +48,11 @@ export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExam
       <header>
         <h1>{NAME}</h1>
         <p className="lead">You sign. An interpreter speaks for you. See which of your exact words were heard.</p>
+        <div className="actions">
+          <button type="button" className="main" disabled={!!status?.blocked} onClick={onSample}>See it work without a camera</button>
+          <button type="button" className="second" onClick={onExample}>Open the example record</button>
+        </div>
+        <p className="hint">{status?.blocked ? 'New sessions can’t start right now. The example record still opens.' : 'Sign-Speak’s avatar, a computer figure, signs a sample talk of under a minute. A computer voice stands in for the interpreter and says “the software” for Kubernetes.'}</p>
         <p>List your names, field terms and numbers. While you present in ASL, IRIS 5 looks for them in your signing and speech recognition looks for them in the interpreter’s voice. The record lists the terms found in your signing that speech recognition did not find in the voice.</p>
         <p>Deaf professionals have described learning from automatic captions that interpreters had replaced terms they spelled, such as “funding” said for “subvention”.</p>
         <Asl clip="about" />
@@ -56,20 +61,18 @@ export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExam
           <thead><tr><th scope="col">Term</th><th scope="col">In the signing</th><th scope="col">In the voice</th></tr></thead>
           <tbody>{SAMPLE.map((r) => <tr key={r.term} className={rowLook(r)}><th scope="row">{r.term}</th><td><Signed row={r} about={{ settled: true }} /></td><td><Voice row={r} about={{ settled: true }} />{r.words && <span className="words">Words heard: “{r.words}”</span>}</td></tr>)}</tbody>
         </table>
-        <div className="actions"><button type="button" className="second" onClick={onExample}>Open the example record</button></div>
       </header>
 
-      <form onSubmit={(e) => { e.preventDefault(); if (named.length || avatar) onStart(source, stretch); }}>
+      <form onSubmit={(e) => { e.preventDefault(); if (named.length) onStart(source, stretch); }}>
         <fieldset className="choices">
           <legend>1. How you want to use it</legend>
           <Choice value="practice" now={source} set={setSource} title="Practice alone, with my camera" hint="No speaking or hearing needed. A computer voice says what IRIS 5 read from your signing, and swaps the terms you pick for plainer words." />
-          <Choice value="avatar" now={source} set={setSource} title="See it work without a camera" hint="Sign-Speak’s avatar, a computer figure, signs two sentences in your place." />
           <Choice value="tab" now={source} set={setSource} disabled={!canShareTab()} title="Present with an interpreter in a video call" hint={canShareTab() ? 'Uses the sound of the browser tab your call is in. Tested in Chrome 159 on Linux.' : 'This browser doesn’t let the page ask for a tab’s sound.'} />
           <Choice value="microphone" now={source} set={setSource} title="Present with a voice in the room" hint="An interpreter, or you, near the microphone." />
         </fieldset>
         {status?.blocked && PROBLEMS[status.blocked] && <Problem {...PROBLEMS[status.blocked]} />}
         {start}
-        <p className="hint">{avatar ? `Looks for the avatar’s own terms: ${AVATAR_TERMS.map((t) => t.term).join(', ')}.` : named.length ? `Looks for: ${named.map((g) => g.term.trim()).join(', ')}. Change them below.` : 'Add at least one term below to continue.'}{status && ` Free to use. One session lasts up to ${Math.round(status.sessionSeconds / 60)} minutes.`}</p>
+        <p className="hint">{named.length ? `Looks for: ${named.map((g) => g.term.trim()).join(', ')}. Change them below.` : 'Add at least one term below to continue.'}{status && ` Free to use. One session lasts up to ${Math.round(status.sessionSeconds / 60)} minutes.`}</p>
         {!practice && (
           <div className="talk">
             <label className="length">Length of each stretch
@@ -81,7 +84,6 @@ export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExam
           </div>
         )}
 
-        {!avatar && (
           <fieldset>
             <legend>2. Your terms</legend>
             <p className="hint">{practice ? 'The practice voice can say the plainer word in place of your term, so you can see what a lost term looks like.' : 'The other word is optional: a plainer word an interpreter might say. The record counts both in the voice.'}</p>
@@ -102,7 +104,6 @@ export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExam
             {glossary.length >= MOST && <p className="hint" role="status">{MOST} terms is the most one session takes. Remove one to add another.</p>}
             <p className="hint">IRIS 5 doesn’t return every term, and the sample terms may be missed too. {foundIn(practice ? 'iris.5.gaze' : 'iris.5.glance')}</p>
           </fieldset>
-        )}
       </form>
 
       {records.length > 0 && (

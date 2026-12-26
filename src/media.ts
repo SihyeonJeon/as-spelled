@@ -46,6 +46,12 @@ export class Avatar {
   stop(): void { cancelAnimationFrame(this.frame); this.clips.forEach((v) => v.pause()); }
 }
 
+/** The sample talk's voice, one file a sentence. */
+export async function loadVoices(files: string[]): Promise<ArrayBuffer[]> {
+  try { return await Promise.all(files.map(async (f) => { const r = await fetch(f); if (!r.ok) throw new Error('voice'); return r.arrayBuffer(); })); }
+  catch { throw new MediaProblem('avatar_missing'); }
+}
+
 export async function openMicrophone(): Promise<MediaStream> {
   try { return await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch (e) { throw new MediaProblem(nameOf(e) === 'NotAllowedError' ? 'microphone_denied' : 'microphone_missing'); }
@@ -63,6 +69,8 @@ export async function openTab(): Promise<MediaStream> {
 
 /** The sound going to speech recognition: a live source, or the practice voice played into the same track. */
 export class Sound {
+  /** Seconds between asking for a voice and its first sound. */
+  static readonly LEAD = 0.2;
   private context = new AudioContext();
   private out = this.context.createMediaStreamDestination();
   private meter = this.context.createAnalyser();
@@ -107,7 +115,7 @@ export class Sound {
     const node = this.context.createBufferSource();
     node.buffer = await this.context.decodeAudioData(mp3);
     for (const to of [this.out, this.meter, this.speaker]) node.connect(to);
-    await new Promise<void>((done) => { node.onended = () => done(); node.start(this.context.currentTime + 0.2); });
+    await new Promise<void>((done) => { node.onended = () => done(); node.start(this.context.currentTime + Sound.LEAD); });
   }
 
   stop(): void { this.source?.getTracks().forEach((t) => t.stop()); void this.context.close().catch(() => {}); }

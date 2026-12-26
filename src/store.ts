@@ -3,8 +3,9 @@ import type { Row } from './core/record.ts';
 import type { Opened } from './connection.ts';
 
 export type Term = { term: string; plainer: string };
-/** 'practice' and 'avatar' use the practice voice; 'avatar' also replaces the camera with Sign-Speak's signing avatar. */
-export type Source = 'practice' | 'avatar' | 'tab' | 'microphone';
+/** 'sample' runs the talk mode with Sign-Speak's avatar and a computer voice. 'avatar' is an earlier sentence-by-sentence version, still found in saved records. */
+export type Source = 'practice' | 'sample' | 'tab' | 'microphone' | 'avatar';
+export const isAvatar = (s: Source) => s === 'sample' || s === 'avatar';
 export const isPractice = (s: Source) => s === 'practice' || s === 'avatar';
 export type SavedStretch = { from: number; to: number; settled: boolean; speech: string; dropped: string[]; rows: Row[]; practice?: string; asked?: string; read?: string; sent?: number };
 export type SavedRecord = { id: string; startedAt: string; source: Source; stretchSeconds: number | null; models: Opened['models']; terms: string[]; stretches: SavedStretch[] };
@@ -16,15 +17,15 @@ export const DEFAULT_GLOSSARY: Term[] = [
   { term: 'subvention', plainer: 'funding' },
 ];
 
-/** What the avatar signs, and the terms to look for in it. */
-export const AVATAR_TERMS: Term[] = [
-  { term: 'Kubernetes', plainer: 'the software' },
-  { term: 'Gallaudet', plainer: 'the university' },
-  { term: 'chemistry', plainer: 'science' },
-];
-export const AVATAR_LINES = [
-  { file: '/avatar/team.mp4', text: 'My team uses Kubernetes every day, and it works well.' },
-  { file: '/avatar/chemistry.mp4', text: 'I studied history at Gallaudet, and now I teach chemistry there.' },
+/** The sample talk: what the avatar signs and what the computer voice says in place of an interpreter. Both were made once with Sign-Speak's API. */
+export const SAMPLE_TERMS: Term[] = [{ term: 'Kubernetes', plainer: 'the software' }, { term: 'Gallaudet', plainer: '' }, { term: 'chemistry', plainer: '' }];
+const same = (file: string, signed: string) => ({ file, signed, voiced: signed });
+export const SAMPLE_TALK = [
+  same('hello', 'Hello, everyone. Today I will talk about my work.'),
+  { file: 'team', signed: 'My team uses Kubernetes every day, and it works well.', voiced: 'My team uses the software every day, and it works well.' },
+  same('chemistry', 'I studied history at Gallaudet, and now I teach chemistry there.'),
+  { file: 'data', signed: 'We moved our chemistry data to Kubernetes last year.', voiced: 'We moved our chemistry data to the software last year.' },
+  same('students', 'Students at Gallaudet can use it now.'),
 ];
 
 function read<T>(key: string, fallback: T): T {

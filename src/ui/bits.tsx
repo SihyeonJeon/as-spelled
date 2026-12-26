@@ -22,6 +22,8 @@ export type About = {
   /** What the avatar was asked to sign, and what IRIS 5 wrote for it. */
   asked?: string;
   read?: string;
+  /** The sample talk, where a computer voice stands in for an interpreter. */
+  sample?: boolean;
 };
 type Mark = { icon: string; look: string; text: string; more?: string[] };
 const times = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`;
@@ -41,7 +43,7 @@ export function voiceMark(r: Row, s: About): Mark {
   if (r.from) more.push(`Heard just ${r.from.when === 'after' ? 'after this stretch ended' : 'before this stretch began'}: “${r.from.words}”`);
   if (r.heardInterimOnly) more.push('Seen while speech was being written, and missing from the finished text.');
   // In practice the app knows what its own voice said, so it can tell a swapped term from one speech recognition got wrong.
-  if ((r.state === 'not-heard' || r.state === 'no-speech') && s.practice && isIn(r.term, s.practice)) more.push('The practice voice did say it. Speech recognition got it wrong.');
+  if ((r.state === 'not-heard' || r.state === 'no-speech') && s.practice && isIn(r.term, s.practice)) more.push(`The ${s.sample ? 'computer' : 'practice'} voice did say it. Speech recognition got it wrong.`);
   if (r.closest) more.push(`Closest spelling heard: “${r.closest}”`);
   switch (r.state) {
     case 'waiting': return { icon: 'clock', look: 'plain', text: 'Waiting for the voice', more };
@@ -51,7 +53,7 @@ export function voiceMark(r: Row, s: About): Mark {
     case 'not-heard': return { icon: 'cross', look: 'bad', text: 'Not heard', more };
     case 'no-speech': return { icon: 'dash', look: 'close', text: 'No speech recognized', more };
     case 'voice-only': return r.heardAs ? { icon: 'near', look: 'close', text: `Heard as “${r.heardAs}”`, more } : { icon: 'check', look: 'good', text: 'Heard', more };
-    default: return { icon: s.settled ? 'dash' : 'clock', look: 'plain', text: !s.settled ? 'Nothing heard yet' : s.practice ? 'Not in the practice sentence' : 'Not in the speech text', more };
+    default: return { icon: s.settled ? 'dash' : 'clock', look: 'plain', text: !s.settled ? 'Nothing heard yet' : s.practice && !s.sample ? 'Not in the practice sentence' : 'Not in the speech text', more };
   }
 }
 /** The colour of a whole row: strongest when a term was found in the signing and lost in the voice. */

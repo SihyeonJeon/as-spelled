@@ -4,35 +4,36 @@ import { sumUpRecord } from '../core/summary.ts';
 import { NOTES } from '../copy.ts';
 import { CameraCheck, type Framing } from '../media.ts';
 import type { Run } from '../run.ts';
-import { AVATAR_LINES, isPractice } from '../store.ts';
-import { type About, rowLook, rowsOf, Signed, time, Voice } from './bits.tsx';
+import { isPractice, SAMPLE_TALK } from '../store.ts';
+import { type About, rowLook, Signed, time, Voice } from './bits.tsx';
 
 export function Live({ run }: { run: Run }) {
   const v = useSyncExternalStore(run.subscribe, run.snapshot);
-  const practice = isPractice(run.source), avatar = run.source === 'avatar';
+  const practice = isPractice(run.source), sample = run.source === 'sample';
   const [marks, setMarks] = useState(true);
-  const [aloud, setAloud] = useState(false);
+  const [aloud, setAloud] = useState(sample);
   const [swaps, setSwaps] = useState(run.swaps);
   const main = useRef<HTMLButtonElement>(null);
   const open = v.phase === 'ready' || v.phase === 'signing';
   useEffect(() => { if (v.phase === 'ready') main.current?.focus(); }, [v.phase]);
-  const last = v.stretches.at(-1), notes = v.about.at(-1) ?? {}, next = AVATAR_LINES[run.line].text;
-  const rows = rowsOf(last?.rows ?? run.terms.map((t) => blank(t.term)), avatar ? (last ? notes.asked : next) : undefined);
+  const last = v.stretches.at(-1), notes = v.about.at(-1) ?? {};
+  const rows = last?.rows ?? run.terms.map((t) => blank(t.term));
   const flip = (t: string) => { const s = new Set(swaps); if (!s.delete(t)) s.add(t); run.swaps = s; setSwaps(s); };
 
   return (
-    <main className="live">
+    <main className={`live ${sample ? 'sample-talk' : ''}`}>
       <section className="stage">
-        <Camera run={run} avatar={avatar} signing={v.phase === 'signing' || v.phase === 'talking'} />
+        <Camera run={run} avatar={sample} signing={v.phase === 'signing' || v.phase === 'talking'} />
+        {sample && <p className="who">The signer is Sign-Speak’s avatar, a computer figure and not a person. The voice is a computer voice in place of an interpreter.</p>}
         <Level run={run} practice={practice} />
       </section>
 
       <section className="control">
-        <h1>{avatar ? 'The avatar signs, one sentence at a time' : practice ? 'Practice, one sentence at a time' : 'Your talk'}</h1>
-        <p className="status" role="status">{status(v.phase, v.queue, practice, last ? v.now - last.start : 0, run.stretchSeconds)}</p>
-        {practice ? (
-          <button ref={main} className={`main big ${v.phase === 'signing' ? 'stop' : ''}`} disabled={!open || (avatar && v.phase === 'signing')} onClick={() => (v.phase === 'signing' ? run.stopSigning() : run.startSigning())}>
-            {avatar ? 'Let the avatar sign' : v.phase === 'signing' ? 'Done signing' : 'Start signing'}
+        <h1>{sample ? 'A sample talk' : practice ? 'Practice, one sentence at a time' : 'Your talk'}</h1>
+        <p className="status" role="status">{sample && v.phase === 'ready' ? 'Ready. The talk starts by itself.' : sample && v.phase === 'talking' ? `Sentence ${Math.max(0, v.signing) + 1} of ${SAMPLE_TALK.length}. The talk ends by itself.` : status(v.phase, v.queue, practice, last ? v.now - last.start : 0, run.stretchSeconds)}</p>
+        {sample ? null : practice ? (
+          <button ref={main} className={`main big ${v.phase === 'signing' ? 'stop' : ''}`} disabled={!open} onClick={() => (v.phase === 'signing' ? run.stopSigning() : run.startSigning())}>
+            {v.phase === 'signing' ? 'Done signing' : 'Start signing'}
           </button>
         ) : v.phase === 'talking' ? (
           <button className="second big" onClick={() => run.nextStretch()}>End this stretch now</button>
@@ -44,17 +45,17 @@ export function Live({ run }: { run: Run }) {
 
       <section className="board" aria-label="Your terms in this stretch">
         <h2>{practice ? 'This sentence' : last ? `Stretch ${last.index + 1}, from ${time(last.start)}` : 'Your terms'}</h2>
-        {marks ? <Terms rows={rows} avatar={avatar} about={{ ...notes, settled: !!last?.settled }} />
+        {marks ? <Terms rows={rows} avatar={sample} about={{ ...notes, sample, read: undefined, settled: !!last?.settled }} />
           : <p>Live results are hidden. The record keeps filling in.</p>}
-        {typeof notes.sent === 'number' && notes.sent < 25 && <p className="hint">Your browser sent only {Math.round(notes.sent)} frames a second during this sentence. IRIS 5 lost terms at rates like that in our tests.</p>}
+        {practice && typeof notes.sent === 'number' && notes.sent < 25 && <p className="hint">Your browser sent only {Math.round(notes.sent)} frames a second during this sentence. IRIS 5 lost terms at rates like that in our tests.</p>}
         {practice && last && notes.practice && (
           <dl className="said"><dt>The practice voice said</dt><dd>“{notes.practice}”</dd><dt>Speech recognition wrote</dt><dd>{last.speech ? `“${last.speech}”` : 'Nothing yet'}</dd></dl>
         )}
         {!practice && marks && last && <dl className="said"><dt>Speech recognition is writing</dt><dd>{v.speech ? `“${v.speech}”` : 'No speech recognized yet in this stretch'}</dd></dl>}
         {!practice && marks && v.stretches.length > 1 && <Earlier rows={v.stretches.slice(0, -1)} />}
         <div className="actions">
-          {practice
-            ? <label className="check"><input type="checkbox" checked={aloud} onChange={(e) => { setAloud(e.target.checked); if (run.sound) run.sound.aloud = e.target.checked; }} /><span>Play the practice voice through my speakers</span></label>
+          {practice || sample
+            ? <label className="check"><input type="checkbox" checked={aloud} onChange={(e) => { setAloud(e.target.checked); if (run.sound) run.sound.aloud = e.target.checked; }} /><span>Play the {sample ? 'computer' : 'practice'} voice through my speakers</span></label>
             : <label className="check"><input type="checkbox" checked={!marks} onChange={(e) => setMarks(!e.target.checked)} /><span>Hide live results while I present</span></label>}
         </div>
         <div className="actions">
@@ -64,7 +65,12 @@ export function Live({ run }: { run: Run }) {
       </section>
 
       <section className="aside">
-      {avatar && <p className="hint">The avatar will sign: “{next}” It is a computer figure made by Sign-Speak, not a person. IRIS 5 may read it differently each time.</p>}
+      {sample && (
+          <dl className="said">
+            <dt>The avatar signs</dt><dd>{v.signing < 0 ? 'Not started yet' : `“${SAMPLE_TALK[v.signing].signed}”`}</dd>
+            <dt>The computer voice says</dt><dd>{v.voicing < 0 ? 'Not started yet' : `“${SAMPLE_TALK[v.voicing].voiced}”`}</dd>
+          </dl>
+      )}
       {run.source === 'practice' && <p className="hint">Press the button or the space bar, sign one sentence, then press it again. Use one or two of your terms, for example “Gallaudet started it in 2003.” Spell names and field terms with your fingers. IRIS 5 misses some terms. That is its miss, not yours.</p>}
       {practice && run.terms.some((t) => t.plainer) && (
         <fieldset className="swaps">
@@ -157,9 +163,9 @@ function Level({ run, practice }: { run: Run; practice: boolean }) {
   if (!run.sound) return null;
   return (
     <div className="level">
-      <span>{practice ? 'Practice voice, sound level' : run.source === 'tab' ? 'Sound of the shared tab' : 'Sound at the microphone'}</span>
+      <span>{practice ? 'Practice voice, sound level' : run.source === 'sample' ? 'Computer voice, sound level' : run.source === 'tab' ? 'Sound of the shared tab' : 'Sound at the microphone'}</span>
       <meter min={0} max={1} value={level} aria-label="Sound level" />
-      {!practice && quiet.current > 8 && <span className="bad">No sound for {Math.floor(quiet.current)} seconds</span>}
+      {!practice && run.source !== 'sample' && quiet.current > 8 && <span className="bad">No sound for {Math.floor(quiet.current)} seconds</span>}
     </div>
   );
 }
