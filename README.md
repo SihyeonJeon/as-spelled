@@ -2,7 +2,7 @@
 
 For a Deaf presenter who signs in ASL while an interpreter voices them in English: a record of which of your exact words were heard.
 
-You list your names, field terms and numbers. In one Sign-Speak real-time session the app reads your signing with IRIS 5 and the interpreter's voice with `asr.1`. For each stretch of one to two minutes it shows, for each term, whether it was found in the signing and whether it was heard in the voice. A term that was signed and not heard is marked, with the words that were heard instead.
+You list your names, field terms and numbers. In one Sign-Speak real-time session the app reads your signing with IRIS 5 and the interpreter's voice with `asr.1`. For each stretch of up to 90 seconds, or 1 or 2 minutes if you choose, it shows, for each term, whether it was found in the signing and whether it was heard in the voice. A term that was signed and not heard is marked, with the words that were heard instead.
 
 The interpreter stays. The app doesn't speak for you in a talk and doesn't rate the interpreter.
 
@@ -64,7 +64,7 @@ npm test
 
 Limits come from the environment: `APP_OPEN` (`no` turns new sessions off), `SESSION_SECONDS` (360, at most 720), `SESSIONS_PER_VISITOR_PER_DAY` (12), `SESSIONS_PER_ADDRESS_PER_DAY` (40), `DAILY_SIGN_MINUTES` (40) and `DAILY_CREDITS` (45). The daily values count everything the Sign-Speak account used in about the last 24 hours: the window starts on the full hour, so it covers 24 to 25 hours. The server ends each call 20 seconds after `SESSION_SECONDS`, counted from when the call was created, whatever the browser does.
 
-Tested in Chrome 159 on Linux.
+The sample talk is tested in Chrome 159 and Firefox 162 on Linux. The video-call mode is tested in Chrome 158 on Linux, with a recorded signer as the camera and a recorded voice in the shared tab.
 
 ## Third-party parts
 
