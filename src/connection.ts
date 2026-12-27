@@ -26,6 +26,12 @@ export function steadyVideo(sdp: string): string {
 }
 
 /**
+ * The answer lists the service's own private addresses first. No relay will connect to them, and when one refuses over TCP or TLS, Firefox gives
+ * up the whole relay and never tries the public addresses; with UDP blocked, nothing is left (27 December 2026). So they are taken out.
+ */
+export const publicOnly = (sdp: string): string => sdp.replace(/^a=candidate:\S+ \d+ \S+ \d+ (?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)[\d.]+ .*(?:\r?\n|$)/gm, '');
+
+/**
  * How long the offer waits after the first relay address, in ms. The service only answers addresses that are in the offer. Firefox finds its
  * UDP ones last, up to 570 ms after the first; with a wait of 250 ms they were left out and it did not connect. The search itself ends too
  * late to wait for: after 11.6 s in Firefox, and not within 14 s in Chrome (27 December 2026).
@@ -69,7 +75,7 @@ export class Connection {
     const a = await (await post('/api/call', { ticket: s.ticket, sdp: pc.localDescription!.sdp })).json();
     this.call = a.call;
     if (this.closed) { this.leave(); throw new ApiProblem('left'); }
-    await pc.setRemoteDescription({ type: 'answer', sdp: steadyVideo(a.sdp) });
+    await pc.setRemoteDescription({ type: 'answer', sdp: steadyVideo(publicOnly(a.sdp)) });
     const p = sender.getParameters();
     p.degradationPreference = 'maintain-framerate';
     await sender.setParameters(p).catch(() => {});
