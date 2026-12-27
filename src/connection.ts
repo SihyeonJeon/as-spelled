@@ -25,6 +25,20 @@ export function steadyVideo(sdp: string): string {
   return sdp.slice(0, at) + video + sdp.slice(end);
 }
 
+/**
+ * How long the offer waits after the first relay address, in ms. The service only answers addresses that are in the offer. Firefox finds its
+ * UDP ones last, up to 570 ms after the first; with a wait of 250 ms they were left out and it did not connect. The search itself ends too
+ * late to wait for: after 11.6 s in Firefox, and not within 14 s in Chrome (27 December 2026).
+ */
+export const ADDRESS_WAIT = 1200;
+/** Done when the search for addresses ends, ADDRESS_WAIT after the first one, or after 6 s without any. */
+export const addressesFound = (pc: Pick<RTCPeerConnection, 'iceGatheringState' | 'addEventListener'>) => new Promise<void>((done) => {
+  let first = true;
+  pc.addEventListener('icecandidate', (e) => { if (first && (e as RTCPeerConnectionIceEvent).candidate?.candidate) { first = false; setTimeout(done, ADDRESS_WAIT); } });
+  pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') done(); });
+  setTimeout(done, 6000);
+});
+
 export class Connection {
   private pc: RTCPeerConnection | null = null;
   private channel: RTCDataChannel | null = null;
@@ -48,8 +62,7 @@ export class Connection {
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') this.lost(); };
     pc.addTrack(audio, new MediaStream([audio])); // the service reads the first section as audio, the second as video
     const sender = pc.addTrack(video, new MediaStream([video]));
-    // One relay address is enough to connect; a short wait lets a second one join the offer.
-    const gathered = new Promise<void>((done) => { pc.onicecandidate = (e) => { if (e.candidate?.candidate) setTimeout(done, 250); }; setTimeout(done, 6000); });
+    const gathered = addressesFound(pc);
     await pc.setLocalDescription(await pc.createOffer());
     await gathered;
     if (this.closed) throw new ApiProblem('left');
