@@ -1,6 +1,6 @@
-/** Terms found in recordings of public talks by Deaf presenters, with no glossary sent (this project's test, 25 December 2026). */
+/** Terms found in recordings of public talks signed in ASL, with no glossary sent (this project's test, 25 December 2026). */
 const FOUND: Record<string, string> = { 'iris.5.gaze': '64 of 86 terms', 'iris.5.glance': '67 of 92 terms, and 14 of 22 names of people' };
-export const foundIn = (model: string) => (FOUND[model] ? `In our test on recorded public talks by Deaf presenters, ${model} returned ${FOUND[model]}. No glossary was sent to it.` : '');
+export const foundIn = (model: string) => (FOUND[model] ? `In our test on recorded public talks signed in ASL, ${model} returned ${FOUND[model]}. No glossary was sent to it.` : '');
 
 // Messages for states that stop or limit a session.
 export const PROBLEMS: Record<string, { title: string; text: string }> = {

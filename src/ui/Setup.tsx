@@ -53,7 +53,7 @@ export function Setup({ glossary, onGlossary, records, onStart, onRecord, onExam
         </div>
         <p className="hint">{status?.blocked ? 'New sessions can’t start right now. The example record still opens.' : 'Sign-Speak’s avatar, a computer figure, signs a sample talk of under a minute. A computer voice stands in for the interpreter. It says “the software” for Kubernetes and never says Gallaudet.'}</p>
         <p>List your names, field terms and numbers. While you present in ASL, IRIS 5 looks for them in your signing and speech recognition looks for them in the interpreter’s voice. The record lists the terms found in your signing that speech recognition did not find in the voice.</p>
-        <p>Deaf professionals have described learning from automatic captions that interpreters had replaced terms they spelled, such as “funding” said for “subvention”.</p>
+        <p>A Deaf professional has described learning from automatic captions that interpreters had replaced terms they spelled, such as “funding” said for “subvention”.</p>
         <Asl clip="about" />
         <table className="sample">
           <caption>From the example record: signed by Sign-Speak’s avatar, voiced by a computer voice</caption>

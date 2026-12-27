@@ -44,7 +44,7 @@ The signing clips (`slg.3.md`) and the voice (`tts.1`, `default-female`) were ma
 - A term voiced once and replaced later in the same stretch reads "Heard". If you listed the plainer word, both counts are shown.
 - The app counts words. It can't tell why an interpreter chose one.
 - Speech recognition doesn't tell speakers apart.
-- "Not returned by IRIS 5" is a gap in the reading. You may have signed the term. In our test on recorded public talks by Deaf presenters, with no glossary sent, `iris.5.glance` returned 67 of 92 terms and `iris.5.gaze` 64 of 86.
+- "Not returned by IRIS 5" is a gap in the reading. You may have signed the term. In our test on recorded public talks signed in ASL, with no glossary sent, `iris.5.glance` returned 67 of 92 terms and `iris.5.gaze` 64 of 86. The talks are public recordings. The people in them were not asked, and no footage from them is in this repository, the app or the demo video.
 - "Not heard" means speech recognition didn't write the term. The interpreter may have said it.
 
 ## Privacy
@@ -64,7 +64,7 @@ npm test
 
 Limits come from the environment: `APP_OPEN` (`no` turns new sessions off), `SESSION_SECONDS` (360, at most 720), `SESSIONS_PER_VISITOR_PER_DAY` (12), `SESSIONS_PER_ADDRESS_PER_DAY` (40), `DAILY_SIGN_MINUTES` (40) and `DAILY_CREDITS` (45). The daily values count everything the Sign-Speak account used in about the last 24 hours: the window starts on the full hour, so it covers 24 to 25 hours. The server ends each call 20 seconds after `SESSION_SECONDS`, counted from when the call was created, whatever the browser does.
 
-The sample talk is tested in Chrome 159 and Firefox 162 on Linux. The video-call mode is tested in Chrome 158 on Linux, with a recorded signer as the camera and a recorded voice in the shared tab.
+The sample talk is tested in Chrome 159 and Firefox 162 on Linux. The video-call mode is tested in Chrome 159 on Linux, with the avatar as the camera and a recorded voice in the shared tab.
 
 ## Third-party parts
 
