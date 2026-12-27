@@ -5,4 +5,4 @@ export const POST = guarded(async (request, { call }) => {
   if (!c) return refuse(400, 'bad_request');
   const r = await upstream('DELETE', '/realtime/calls/' + c.id);
   return reply(200, { ended: r.ok || r.status === 404 });
-});
+}, { beacon: true });

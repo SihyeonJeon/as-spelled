@@ -26,6 +26,12 @@ export const PROBLEMS: Record<string, { title: string; text: string }> = {
   session_limit: { title: 'The session reached its time limit', text: 'The record below is complete up to that point.' },
   service_error: { title: 'Sign-Speak returned an error', text: 'The session could not go on. Start again, or try again later.' },
 };
+const NO_RECORD = 'There is no record, because nothing had been read yet. Check your internet connection, then start again.';
+/** What to say about a problem. A session can stop before it has anything to record. */
+export function problemOf(code: string, hasRecord: boolean): { title: string; text: string } {
+  const p = PROBLEMS[code] ?? PROBLEMS.service_error;
+  return code === 'connection_lost' && !hasRecord ? { ...p, text: NO_RECORD } : p;
+}
 export const NOTES: Record<string, string> = {
   nothing_read: 'IRIS 5 returned no text for that sentence, so nothing was added to the record. If you are signing, check that you are the only person in the picture. Then try again.',
   voice_failed: 'The practice voice could not be made for that sentence, so nothing was added to the record. Try the sentence again.',

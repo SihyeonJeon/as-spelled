@@ -106,8 +106,11 @@ export async function blocked(request) {
   return null;
 }
 
-export const guarded = (handler) => async (request) => {
-  if (!sameSite(request)) return refuse(403, 'wrong_site');
+/** This site's pages forbid referrers, so Firefox puts `Origin: null` on a beacon. Its Sec-Fetch-Site header, which a page can't set, still says where it came from. */
+export const sameSiteBeacon = (request) => request.headers.get('origin') === 'null' && request.headers.get('sec-fetch-site') === 'same-origin';
+
+export const guarded = (handler, { beacon = false } = {}) => async (request) => {
+  if (!sameSite(request) && !(beacon && sameSiteBeacon(request))) return refuse(403, 'wrong_site');
   let body;
   try { body = JSON.parse((await request.text()) || '{}'); } catch { return refuse(400, 'bad_request'); }
   if (!body || typeof body !== 'object') return refuse(400, 'bad_request');

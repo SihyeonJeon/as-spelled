@@ -33,3 +33,23 @@ test('no log line and no error answer holds the key, a client secret, or anythin
   assert.ok(logs.length >= answers.length, 'failures are logged');
   assert.doesNotMatch(logs.join('\n') + bodies, /KEY-VALUE|CLIENT-SECRET|SPOKEN-WORDS|SDP-TEXT/);
 });
+
+test('hanging up accepts a beacon from this site, also the one Firefox sends without its origin, and nothing else does', async () => {
+  answer = () => ({ status: 200 });
+  const ask = async (name: string, headers: Record<string, string>) => (await route(name))(new Request('https://a.test/api/' + name, { method: 'POST', body: JSON.stringify({ call: lib.seal({ kind: 'call', id: 'c1' }, 60) }), headers: { host: 'a.test', ...headers } }));
+  const passes = async (h: Record<string, string>) => { const r = await ask('hangup', h); assert.equal(r.status, 200); assert.deepEqual(await r.json(), { ended: true }); };
+  const refused = async (h: Record<string, string>, name = 'hangup') => { const r = await ask(name, h); assert.equal(r.status, 403); assert.deepEqual(await r.json(), { error: 'wrong_site' }); };
+  await passes({ origin: 'https://a.test', 'sec-fetch-site': 'same-origin' }); // Chrome
+  await passes({ origin: 'null', 'sec-fetch-site': 'same-origin' }); // Firefox
+  await refused({ origin: 'null', 'sec-fetch-site': 'cross-site' });
+  await refused({ origin: 'null' });
+  await refused({ origin: 'https://b.test', 'sec-fetch-site': 'cross-site' });
+  await refused({ origin: 'https://b.test', 'sec-fetch-site': 'same-origin' });
+  for (const name of ['session', 'call', 'voice']) await refused({ origin: 'null', 'sec-fetch-site': 'same-origin' }, name);
+});
+test('a dropped connection points to the record only when there is one', async () => {
+  const { problemOf } = await import('../src/copy.ts');
+  assert.match(problemOf('connection_lost', true).text, /in the record below/);
+  assert.doesNotMatch(problemOf('connection_lost', false).text, /below/);
+  assert.equal(problemOf('unknown', false).title, 'Sign-Speak returned an error');
+});

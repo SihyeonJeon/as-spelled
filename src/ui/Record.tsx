@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { foundIn, PROBLEMS, NOTES } from '../copy.ts';
+import { foundIn, NOTES, problemOf } from '../copy.ts';
 import { NAME } from '../name.ts';
 import { isAvatar, isPractice, type SavedRecord, type SavedStretch, type Source } from '../store.ts';
 import { sumUpRecord } from '../core/summary.ts';
@@ -12,7 +12,7 @@ const aboutOf = (s: SavedStretch, source: Source): About => ({ settled: true, sa
 
 export function RecordPage({ record, problem, note, example, unsaved, onSample, onBack, onDelete }: { record: SavedRecord | null; problem?: string | null; note?: string | null; example?: string; unsaved?: boolean; onSample?: () => void; onBack: () => void; onDelete?: () => void }) {
   const [sure, setSure] = useState(false);
-  const p = problem ? PROBLEMS[problem] ?? PROBLEMS.service_error : null;
+  const p = problem ? problemOf(problem, !!record) : null;
   const trouble = p && <Problem {...p}>{onSample && NO_CAMERA.includes(problem!) && <div className="actions"><button className="second" onClick={onSample}>See it work without a camera</button></div>}</Problem>;
   if (!record) return <main className="record">{trouble}{note && NOTES[note] && <p className="note">{NOTES[note]}</p>}{!p && !note && <h1>Nothing was recorded</h1>}<div className="actions"><button className="main" autoFocus onClick={onBack}>Back to the start</button></div></main>;
 
