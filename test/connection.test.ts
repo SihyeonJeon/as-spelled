@@ -11,9 +11,9 @@ test('the video rate floor goes on the video codecs only', () => {
 
 test('only private addresses leave the answer', () => {
   const at = (ip: string, rest = 'typ host generation 0') => `a=candidate:6f93 1 udp 2130706431 ${ip} 38799 ${rest}`;
-  const kept = ['v=0', 'o=- 1 1 IN IP4 10.0.11.171', 'm=audio 38799 X 111', 'c=IN IP4 10.0.11.171', at('3.95.79.216', 'typ srflx raddr 10.0.11.171 rport 38799 generation 0'), at('104.30.144.132', 'typ relay raddr 3.95.79.216 rport 36977'),
-    at('172.15.0.1'), at('172.32.0.1'), at('192.169.0.1'), at('100.10.0.1'), at('2600:1f18::1'), 'a=end-of-candidates', 'm=video 9 X 96'];
-  const dropped = [at('10.0.11.171'), at('172.17.0.1'), at('172.16.0.1'), at('172.31.255.1'), at('192.168.1.5')];
+  const kept = ['v=0', 'o=- 1 1 IN IP4 10.0.0.5', 'm=audio 38799 X 111', 'c=IN IP4 10.0.0.5', at('203.0.113.7', 'typ srflx raddr 10.0.0.5 rport 38799 generation 0'), at('198.51.100.9', 'typ relay raddr 203.0.113.7 rport 36977'),
+    at('172.15.0.1'), at('172.32.0.1'), at('192.169.0.1'), at('100.10.0.1'), at('2001:db8::1'), 'a=end-of-candidates', 'm=video 9 X 96'];
+  const dropped = [at('10.0.0.5'), at('172.17.0.1'), at('172.16.0.1'), at('172.31.255.1'), at('192.168.1.5')];
   for (const end of ['\r\n', '\n']) {
     const lines = [...kept.slice(0, 4), ...dropped, ...kept.slice(4), ...dropped, 'a=mid:1'];
     assert.equal(publicOnly(lines.join(end) + end), [...kept, 'a=mid:1'].join(end) + end);
